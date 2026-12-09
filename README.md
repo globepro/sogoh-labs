@@ -12,7 +12,7 @@ Public reproduction lab for [sogoh.com](https://www.sogoh.com). This repository 
 
 1. Fork this repository.
 2. Actions → **Evidence — n8n error reproduction** → Run workflow.
-3. Fill `image_tag` (must be a pinned version such as `3.5.4`, `latest` is rejected), `workflow_file` (e.g. `cases/n8n-expression-error.json`), `case_name`.
+3. Fill `image_tag` (must be a pinned version such as `3.5.4`, `latest` is rejected), `workflow_file` (e.g. `cases/n8n-expression-error.json`), `case_name`. Set `expect_exit` to `"nonzero"` for error cases and `"zero"` for control cases (such as `n8n-expression-empty-path`); the summary and the job status both follow that choice.
 4. Read the job summary, then `results/<case_name>/<image_tag>/`.
 
 A non-zero exit code is the expected outcome for most cases: it documents that the error does happen. The workflow reports those runs as successful and says so in the summary.
@@ -42,7 +42,7 @@ Three caveats worth stating up front:
 
 - `n8n-expression-error` fails on a *node reference*, not on expression syntax. The error string says so (`nodeCause: HTTP Request`, `descriptionKey: nodeNotFound`). Do not cite it as evidence of an expression syntax error.
 - `n8n-expression-syntax-error` is the case for a genuine parse-level failure. It produces `invalid syntax`; like the reference error it is a `NodeOperationError` with `shouldReport: true`, so the two are told apart by message and `context`, not by error type.
-- A run with exit code 0 on this case is the expected result, even though the other cases are expected to fail. The pipeline reports both outcomes and labels which is which in the job summary.
+- A run with exit code 0 on a control case is the expected result; pass `expect_exit=zero` so the summary and job status reflect that.
 
 ## Rules
 

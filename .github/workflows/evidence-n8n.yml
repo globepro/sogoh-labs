@@ -4,6 +4,7 @@ name: Evidence — n8n error reproduction
 # 证据解读与禁用口径不在本仓库；页面映射由站点维护方负责。
 # **失败 run 是观测对象而非故障**：目标是证明报错确实发生，退出码非 0 时 job 仍标
 # success，summary 写明「预期失败，已捕获」；退出码为 0 反而提示用例需复核。
+# Control cases set expect_exit=zero; for them a non-zero exit is a real failure and turns the job red.
 # 结果同时进 artifact（GitHub 只保留 90 天）与 results/（committed，永久）——两者缺一不可。
 # 目标：任何人在公开仓库里 fork 后手动触发，即可得到同一镜像 tag 下的
 # 版本号原文、镜像 digest、退出码、完整命令输出与 workflow JSON。
@@ -28,6 +29,14 @@ on:
         description: 'artifact 与 results/ 目录命名用（如 n8n-expression-error）'
         required: true
         type: string
+      expect_exit:
+        description: '预期退出码：nonzero（报错用例）或 zero（control case）'
+        required: true
+        default: 'nonzero'
+        type: choice
+        options:
+          - nonzero
+          - zero
 
 permissions:
   contents: write
@@ -40,6 +49,7 @@ jobs:
       IMAGE_TAG: ${{ inputs.image_tag }}
       WORKFLOW_FILE: ${{ inputs.workflow_file }}
       CASE_NAME: ${{ inputs.case_name }}
+      EXPECT_EXIT: ${{ inputs.expect_exit }}
 
     steps:
       - uses: actions/checkout@v4
@@ -134,17 +144,28 @@ jobs:
           path: out/
           if-no-files-found: warn
 
-      - name: 写 job summary（预期失败标 success，但必须写明）
+      - name: 写 job summary（按 expect_exit 判定，必须写明）
         if: always()
         run: |
           DIGEST=$(cat out/image-digest.txt 2>/dev/null || echo "（未取得）")
           VERSION=$(cat out/n8n-version.txt 2>/dev/null || echo "（未取得）")
           EXIT_CODE=$(cat out/exit-code.txt 2>/dev/null || echo "（未执行）")
-          VERDICT="预期失败，已捕获（退出码非 0 是本 case 的观测目标）"
-          if [ "$EXIT_CODE" = "0" ]; then
-            VERDICT="⚠️ 退出码为 0：本 case 预期失败却成功，需复核用例或该版本的行为"
-          elif [ "$EXIT_CODE" = "（未执行）" ]; then
+          if [ "$EXIT_CODE" = "（未执行）" ]; then
             VERDICT="未执行（前置步骤失败），非成功也非预期失败"
+            echo "::error::未取到退出码：前置步骤失败，需人工复核"
+          elif [ "$EXPECT_EXIT" = "zero" ]; then
+            if [ "$EXIT_CODE" = "0" ]; then
+              VERDICT="✅ 预期成功，已达成（control case）"
+            else
+              VERDICT="❌ 预期成功但失败：本 case 的反例主张不成立，正文不得发布"
+              echo "::error::control case 预期 exit 0，实际为 $EXIT_CODE；反例主张不成立"
+            fi
+          else
+            if [ "$EXIT_CODE" != "0" ]; then
+              VERDICT="✅ 预期失败，已捕获（退出码非 0 是本 case 的观测目标）"
+            else
+              VERDICT="⚠️ 预期失败但成功：需复核用例或该版本行为"
+            fi
           fi
           {
             echo "## CI 取证：$CASE_NAME"
@@ -153,6 +174,7 @@ jobs:
             echo "| --- | --- |"
             echo "| case | \`$CASE_NAME\` |"
             echo "| workflow 文件 | \`$WORKFLOW_FILE\` |"
+            echo "| expect_exit | \`$EXPECT_EXIT\` |"
             echo "| 镜像 tag | \`docker.n8n.io/n8nio/n8n:$IMAGE_TAG\` |"
             echo "| image digest | \`$DIGEST\` |"
             echo "| n8n --version（一次性容器） | \`$VERSION\` |"
