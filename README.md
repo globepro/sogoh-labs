@@ -26,8 +26,11 @@ One case = one minimal workflow + one Markdown note holding the measured error t
 | [`n8n-expression-error`](cases/n8n-expression-error.md) | **Measured** — run #3, exit code 1 | `Referenced node doesn't exist` | `results/expression-error/3.5.4/` |
 | [`n8n-json-parse-error`](cases/n8n-json-parse-error.md) | **Measured** — run #4, exit code 1 | `Unexpected end of JSON input [line 2]` | `results/json-parse-error/3.5.4/` |
 | [`n8n-expression-syntax-error`](cases/n8n-expression-syntax-error.md) | **Measured** — run #5, exit code 1 | `invalid syntax` | `results/expression-syntax-error/3.5.4/` |
+| [`n8n-expression-empty-path`](cases/n8n-expression-empty-path.md) | **Pending CI** — control case, expected exit code 0 | *(none — expected to succeed)* | pending |
 
-All three ran on n8n `3.5.4`, image digest `711ef4ab…`, exit code 1. The same user-visible problem ("my expression broke") produces three different error objects; two are reported to error workflows, one is not.
+`n8n-expression-empty-path` is a control case: it is expected to succeed and exists to falsify the intuition that a missing value inside an expression throws.
+
+All three failing cases ran on n8n `3.5.4`, image digest `711ef4ab…`, exit code 1. The same user-visible problem ("my expression broke") produces three different error objects; two are reported to error workflows, one is not.
 
 | Case | Error text | Error type | `level` | `shouldReport` |
 | --- | --- | --- | --- | --- |
@@ -35,10 +38,11 @@ All three ran on n8n `3.5.4`, image digest `711ef4ab…`, exit code 1. The same 
 | `n8n-expression-syntax-error` | `invalid syntax` | `NodeOperationError` | `warning` | **true** |
 | `n8n-json-parse-error` | `Unexpected end of JSON input [line 2]` | `WrappedExecutionError` | `info` | **false** |
 
-Two caveats worth stating up front:
+Three caveats worth stating up front:
 
 - `n8n-expression-error` fails on a *node reference*, not on expression syntax. The error string says so (`nodeCause: HTTP Request`, `descriptionKey: nodeNotFound`). Do not cite it as evidence of an expression syntax error.
 - `n8n-expression-syntax-error` is the case for a genuine parse-level failure. It produces `invalid syntax`; like the reference error it is a `NodeOperationError` with `shouldReport: true`, so the two are told apart by message and `context`, not by error type.
+- A run with exit code 0 on this case is the expected result, even though the other cases are expected to fail. The pipeline reports both outcomes and labels which is which in the job summary.
 
 ## Rules
 

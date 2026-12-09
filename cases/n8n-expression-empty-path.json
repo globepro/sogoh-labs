@@ -1,0 +1,43 @@
+{
+  "id": "evidExprEmptyPath01",
+  "name": "repro-expression-empty-path",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "c3c3c3c3-3333-4333-8333-333333333333",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d5d5d5d5-5555-4555-8555-555555555555",
+              "name": "customerId",
+              "value": "={{ $json.order.customer.id.toUpperCase() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d4d4d4d4-4444-4444-8444-444444444444",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 0]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "Edit Fields", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {},
+  "staticData": null,
+  "pinData": {},
+  "active": false
+}
