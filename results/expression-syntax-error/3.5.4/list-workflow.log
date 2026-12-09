@@ -1,0 +1,2 @@
+Permissions 0644 for n8n settings file /home/node/.n8n/config are too wide. Changing permissions to 0600..
+evidExprSyntax01|repro-expression-syntax-error
