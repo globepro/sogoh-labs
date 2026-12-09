@@ -1,0 +1,232 @@
+n8n Task Broker ready on 127.0.0.1, port 5679
+Failed to start Python task runner in internal mode. because Python 3 is missing from this system. Launching a Python runner in internal mode is intended only for debugging and is not recommended for production. Users are encouraged to deploy in external mode. See: https://docs.n8n.io/hosting/configuration/task-runners/#setting-up-external-mode
+[license SDK] Skipping renewal on init: renewOnInit is disabled in config
+[license SDK] Skipping renewal on init: license cert is not initialized
+Referenced node doesn't exist
+Referenced node doesn't exist
+undefined
+Execution was NOT successful. See log message for details.
+Execution error:
+====================================
+{
+  "data": {
+    "version": 1,
+    "startData": {
+      "triggerNodeType": "n8n-nodes-base.manualTrigger"
+    },
+    "resultData": {
+      "error": {
+        "name": "NodeOperationError",
+        "level": "warning",
+        "shouldReport": true,
+        "tags": {},
+        "timestamp": 1796832782556,
+        "context": {
+          "itemIndex": 0,
+          "nodeCause": "HTTP Request",
+          "descriptionKey": "nodeNotFound",
+          "parameter": "assignments"
+        },
+        "functionality": "regular",
+        "node": {
+          "parameters": {
+            "mode": "manual",
+            "duplicateItem": false,
+            "assignments": {
+              "assignments": [
+                {
+                  "id": "b2b2b2b2-2222-4222-8222-222222222222",
+                  "name": "body",
+                  "value": "={{ $('HTTP Request').item.json.body }}",
+                  "type": "string"
+                }
+              ]
+            },
+            "includeOtherFields": false,
+            "options": {}
+          },
+          "id": "b2b2b2b2-2222-4222-8222-222222222222",
+          "name": "Edit Fields",
+          "type": "n8n-nodes-base.set",
+          "typeVersion": 3.4,
+          "position": [
+            220,
+            0
+          ]
+        },
+        "messages": [],
+        "message": "Referenced node doesn't exist",
+        "stack": "NodeOperationError: Referenced node doesn't exist\n    at ExecuteContext.execute (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/n8n-nodes-base@file++++home+runner+_work+n8n+n8n+packages+nodes-base/node_modules/n8n-nodes-base/nodes/Set/v2/manual.mode.ts:243:9)\n    at ExecuteContext.execute (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/n8n-nodes-base@file++++home+runner+_work+n8n+n8n+packages+nodes-base/node_modules/n8n-nodes-base/nodes/Set/v2/SetV2.node.ts:353:48)\n    at WorkflowExecute.executeNode (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/n8n-core@file++++home+runner+_work+n8n+n8n+packages+core/node_modules/n8n-core/src/execution-engine/workflow-execute.ts:1171:31)\n    at WorkflowExecute.runNode (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/n8n-core@file++++home+runner+_work+n8n+n8n+packages+core/node_modules/n8n-core/src/execution-engine/workflow-execute.ts:1473:11)\n    at /usr/local/lib/node_modules/n8n/node_modules/.pnpm/n8n-core@file++++home+runner+_work+n8n+n8n+packages+core/node_modules/n8n-core/src/execution-engine/workflow-execute.ts:2636:27\n    at /usr/local/lib/node_modules/n8n/node_modules/.pnpm/n8n-core@file++++home+runner+_work+n8n+n8n+packages+core/node_modules/n8n-core/src/execution-engine/workflow-execute.ts:2965:11"
+      },
+      "runData": {
+        "Manual Trigger": [
+          {
+            "startTime": 1796832782539,
+            "executionIndex": 0,
+            "source": [],
+            "hints": [],
+            "executionTime": 1,
+            "executionStatus": "success",
+            "data": {
+              "main": [
+                [
+                  {
+                    "json": {},
+                    "pairedItem": {
+                      "item": 0
+                    }
+                  }
+                ]
+              ]
+            }
+          }
+        ],
+        "Edit Fields": [
+          {
+            "startTime": 1796832782541,
+            "executionIndex": 1,
+            "source": [
+              {
+                "previousNode": "Manual Trigger",
+                "previousNodeOutput": 0,
+                "previousNodeRun": 0
+              }
+            ],
+            "hints": [],
+            "executionTime": 27,
+            "executionStatus": "error",
+            "error": {
+              "name": "NodeOperationError",
+              "level": "warning",
+              "shouldReport": true,
+              "tags": {},
+              "timestamp": 1796832782556,
+              "context": {
+                "itemIndex": 0,
+                "nodeCause": "HTTP Request",
+                "descriptionKey": "nodeNotFound",
+                "parameter": "assignments"
+              },
+              "functionality": "regular",
+              "node": {
+                "parameters": {
+                  "mode": "manual",
+                  "duplicateItem": false,
+                  "assignments": {
+                    "assignments": [
+                      {
+                        "id": "b2b2b2b2-2222-4222-8222-222222222222",
+                        "name": "body",
+                        "value": "={{ $('HTTP Request').item.json.body }}",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "includeOtherFields": false,
+                  "options": {}
+                },
+                "id": "b2b2b2b2-2222-4222-8222-222222222222",
+                "name": "Edit Fields",
+                "type": "n8n-nodes-base.set",
+                "typeVersion": 3.4,
+                "position": [
+                  220,
+                  0
+                ]
+              },
+              "messages": [],
+              "message": "Referenced node doesn't exist",
+              "stack": "NodeOperationError: Referenced node doesn't exist\n    at ExecuteContext.execute (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/n8n-nodes-base@file++++home+runner+_work+n8n+n8n+packages+nodes-base/node_modules/n8n-nodes-base/nodes/Set/v2/manual.mode.ts:243:9)\n    at ExecuteContext.execute (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/n8n-nodes-base@file++++home+runner+_work+n8n+n8n+packages+nodes-base/node_modules/n8n-nodes-base/nodes/Set/v2/SetV2.node.ts:353:48)\n    at WorkflowExecute.executeNode (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/n8n-core@file++++home+runner+_work+n8n+n8n+packages+core/node_modules/n8n-core/src/execution-engine/workflow-execute.ts:1171:31)\n    at WorkflowExecute.runNode (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/n8n-core@file++++home+runner+_work+n8n+n8n+packages+core/node_modules/n8n-core/src/execution-engine/workflow-execute.ts:1473:11)\n    at /usr/local/lib/node_modules/n8n/node_modules/.pnpm/n8n-core@file++++home+runner+_work+n8n+n8n+packages+core/node_modules/n8n-core/src/execution-engine/workflow-execute.ts:2636:27\n    at /usr/local/lib/node_modules/n8n/node_modules/.pnpm/n8n-core@file++++home+runner+_work+n8n+n8n+packages+core/node_modules/n8n-core/src/execution-engine/workflow-execute.ts:2965:11"
+            }
+          }
+        ]
+      },
+      "lastNodeExecuted": "Edit Fields"
+    },
+    "executionData": {
+      "contextData": {},
+      "nodeExecutionStack": [
+        {
+          "node": {
+            "parameters": {
+              "mode": "manual",
+              "duplicateItem": false,
+              "assignments": {
+                "assignments": [
+                  {
+                    "id": "b2b2b2b2-2222-4222-8222-222222222222",
+                    "name": "body",
+                    "value": "={{ $('HTTP Request').item.json.body }}",
+                    "type": "string"
+                  }
+                ]
+              },
+              "includeOtherFields": false,
+              "options": {}
+            },
+            "id": "b2b2b2b2-2222-4222-8222-222222222222",
+            "name": "Edit Fields",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+              220,
+              0
+            ]
+          },
+          "data": {
+            "main": [
+              [
+                {
+                  "json": {},
+                  "pairedItem": {
+                    "item": 0
+                  }
+                }
+              ]
+            ]
+          },
+          "source": {
+            "main": [
+              {
+                "previousNode": "Manual Trigger",
+                "previousNodeOutput": 0,
+                "previousNodeRun": 0
+              }
+            ]
+          }
+        }
+      ],
+      "metadata": {},
+      "waitingExecution": {},
+      "waitingExecutionSource": {},
+      "runtimeData": {
+        "version": 1,
+        "establishedAt": 1796832782537,
+        "source": "cli",
+        "triggerNode": {
+          "name": "Manual Trigger",
+          "type": "n8n-nodes-base.manualTrigger"
+        }
+      }
+    },
+    "resumeToken": "30bfc760aa50e2aa1594e831a70dbb307cef4f242a7f3a04628f96b34dea6302"
+  },
+  "mode": "cli",
+  "startedAt": "2026-12-09T16:13:02.536Z",
+  "stoppedAt": "2026-12-09T16:13:02.569Z",
+  "storedAt": "db",
+  "status": "error"
+}
+Error executing workflow. See log messages for details.
+
+Execution error:
+====================================
+Referenced node doesn't exist
+NodeOperationError: Referenced node doesn't exist
+    at ExecuteContext.execute (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/n8n-nodes-base@file++++home+runner+_work+n8n+n8n+packages+nodes-base/node_modules/n8n-nodes-base/nodes/Set/v2/manual.mode.ts:243:9)
+    at ExecuteContext.execute (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/n8n-nodes-base@file++++home+runner+_work+n8n+n8n+packages+nodes-base/node_modules/n8n-nodes-base/nodes/Set/v2/SetV2.node.ts:353:48)
+    at WorkflowExecute.executeNode (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/n8n-core@file++++home+runner+_work+n8n+n8n+packages+core/node_modules/n8n-core/src/execution-engine/workflow-execute.ts:1171:31)
+    at WorkflowExecute.runNode (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/n8n-core@file++++home+runner+_work+n8n+n8n+packages+core/node_modules/n8n-core/src/execution-engine/workflow-execute.ts:1473:11)
+    at /usr/local/lib/node_modules/n8n/node_modules/.pnpm/n8n-core@file++++home+runner+_work+n8n+n8n+packages+core/node_modules/n8n-core/src/execution-engine/workflow-execute.ts:2636:27
+    at /usr/local/lib/node_modules/n8n/node_modules/.pnpm/n8n-core@file++++home+runner+_work+n8n+n8n+packages+core/node_modules/n8n-core/src/execution-engine/workflow-execute.ts:2965:11
+Referenced node doesn't exist
