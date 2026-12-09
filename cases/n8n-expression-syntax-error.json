@@ -1,0 +1,43 @@
+{
+  "id": "evidExprSyntax01",
+  "name": "repro-expression-syntax-error",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "e5e5e5e5-5555-4555-8555-555555555555",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f6f6f6f6-6666-4666-8666-666666666666",
+              "name": "customerName",
+              "value": "={{ $json.order.customer.name.toUpperCase( }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f7f7f7f7-7777-4777-8777-777777777777",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 0]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "Edit Fields", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {},
+  "staticData": null,
+  "pinData": {},
+  "active": false
+}

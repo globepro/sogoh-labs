@@ -17,6 +17,21 @@ Public reproduction lab for [sogoh.com](https://www.sogoh.com). This repository 
 
 A non-zero exit code is the expected outcome for most cases: it documents that the error does happen. The workflow reports those runs as successful and says so in the summary.
 
+## Cases
+
+One case = one minimal workflow + one Markdown note holding the measured error text. Per case: the measured status on n8n 3.5.4, the committed result path, and the single error string the case is known to produce.
+
+| Case | Status on 3.5.4 | Known error text | Results |
+| --- | --- | --- | --- |
+| [`n8n-expression-error`](cases/n8n-expression-error.md) | **Measured** — run #3, exit code 1 | `Referenced node doesn't exist` | `results/expression-error/3.5.4/` |
+| [`n8n-json-parse-error`](cases/n8n-json-parse-error.md) | **Measured** — run #4, exit code 1 | `Unexpected end of JSON input [line 2]` | `results/json-parse-error/3.5.4/` |
+| [`n8n-expression-syntax-error`](cases/n8n-expression-syntax-error.md) | **Not measured yet** — awaiting first run | 待 CI 实测 (do not infer from the cases above) | not generated yet |
+
+Two caveats worth stating up front:
+
+- `n8n-expression-error` fails on a *node reference*, not on expression syntax. The error string says so (`nodeCause: HTTP Request`, `descriptionKey: nodeNotFound`). Do not cite it as evidence of an expression syntax error.
+- `n8n-expression-syntax-error` is the case for a genuine parse-level failure. Its error text is unknown until it runs.
+
 ## Rules
 
 - Pinned image tags only. A floating tag makes a result unreproducible.
@@ -25,7 +40,7 @@ A non-zero exit code is the expected outcome for most cases: it documents that t
 
 ## Known incidents
 
-- **2026-12-10 — runs #1 and #2 failed before reaching the case.** The pipeline started the n8n server and then ran `import:workflow` via `docker exec` while the server was still running database migrations. Both processes touched the same SQLite file and one migration ran twice: `SQLITE_ERROR: duplicate column name: createdAt` (run #1) and `storedAt` (run #2). The results from those runs were removed because they documented a flaw in the pipeline, not in the case under test. The pipeline now runs every CLI command in its own one-shot container and never starts the server.
+- **2026-12-10 — runs #1 and #2 failed before reaching the case.** The pipeline started the n8n server and then ran `import:workflow` via `docker exec` while the server was still running database migrations. Both processes touched the same SQLite file and one migration ran twice: `SQLITE_ERROR: duplicate column name: createdAt` (run #1) and `storedAt` (run #2). The results from those runs were removed because they documented a flaw in the pipeline, not in the case under test. The pipeline now runs every CLI command in its own one-shot container and never starts the server. The fix worked: runs #3 and #4 completed the full sequence and captured both cases with exit code 1.
 
 ## Licence
 
