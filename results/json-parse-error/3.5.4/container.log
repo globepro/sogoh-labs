@@ -1,0 +1,23 @@
+Initializing n8n process
+n8n ready on ::, port 5678
+Migrations in progress, please do NOT stop the process.
+Starting migration ExpandModelColumnLength1768402473068
+Finished migration ExpandModelColumnLength1768402473068
+Starting migration AddStoredAtToExecutionEntity1768557000000
+Migration "AddStoredAtToExecutionEntity1768557000000" failed, error: SQLITE_ERROR: duplicate column name: storedAt
+There was an error running database migrations
+There was an error running database migrations
+Error: There was an error running database migrations
+    at Start.exitWithCrash (/usr/local/lib/node_modules/n8n/src/commands/base-command.ts:380:28)
+    at /usr/local/lib/node_modules/n8n/src/commands/base-command.ts:164:18
+    at Start.init (/usr/local/lib/node_modules/n8n/src/commands/base-command.ts:160:4)
+    at Start.init (/usr/local/lib/node_modules/n8n/src/commands/start.ts:222:3)
+    at CommandRegistry.execute (/usr/local/lib/node_modules/n8n/src/command-registry.ts:98:4)
+    at /usr/local/lib/node_modules/n8n/bin/n8n:70:2
+
+SQLITE_ERROR: duplicate column name: storedAt
+QueryFailedError: SQLITE_ERROR: duplicate column name: storedAt
+    at handler (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/@n8n+typeorm@file++++home+runner+_work+n8n+n8n+packages+@n8n+typeorm/node_modules/@n8n/typeorm/dist/driver/sqlite-pooled/SqliteLibrary.js:101:39)
+    at replacement (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/sqlite3@5.1.7/node_modules/sqlite3/lib/trace.js:25:27)
+    at Statement.errBack (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/sqlite3@5.1.7/node_modules/sqlite3/lib/sqlite3.js:15:21)
+
