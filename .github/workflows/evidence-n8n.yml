@@ -6,7 +6,10 @@ name: Evidence — n8n error reproduction
 # success，summary 写明「预期失败，已捕获」；退出码为 0 反而提示用例需复核。
 # 结果同时进 artifact（GitHub 只保留 90 天）与 results/（committed，永久）——两者缺一不可。
 # 目标：任何人在公开仓库里 fork 后手动触发，即可得到同一镜像 tag 下的
-# 版本号原文、镜像 digest、退出码、完整容器日志与 workflow JSON。
+# 版本号原文、镜像 digest、退出码、完整命令输出与 workflow JSON。
+# 每个 CLI 命令用一个一次性容器执行，全程不启动 n8n 服务进程——服务进程会在
+# `n8n ready` 之后继续跑数据库迁移，与 CLI 并发会导致 `SQLITE_ERROR: duplicate
+# column name`（2026-12-10 实证：run #1 报 createdAt，run #2 报 storedAt）。
 
 on:
   workflow_dispatch:
@@ -67,36 +70,13 @@ jobs:
           docker pull "$IMAGE"
           docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE" | tee out/image-digest.txt
 
-      - name: 启动容器
+      - name: 记录 n8n --version（一次性容器，不启动服务）
         run: |
           set -euo pipefail
-          docker run -d --name n8n \
-            -p 5678:5678 \
-            -e N8N_SECURE_COOKIE=false \
-            -e N8N_DIAGNOSTICS_ENABLED=false \
-            -e N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=false \
-            "docker.n8n.io/n8nio/n8n:$IMAGE_TAG"
+          docker run --rm --entrypoint n8n \
+            "docker.n8n.io/n8nio/n8n:$IMAGE_TAG" --version | tee out/n8n-version.txt
 
-      - name: 等待就绪（最多 120s）
-        run: |
-          set -euo pipefail
-          for _ in $(seq 1 60); do
-            if docker exec n8n n8n --version >/dev/null 2>&1; then
-              echo "容器内 n8n 已可执行"
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "::error::120s 内容器未就绪，dump 容器日志"
-          docker logs n8n || true
-          exit 1
-
-      - name: 记录容器内 n8n --version 原文
-        run: |
-          set -euo pipefail
-          docker exec n8n n8n --version | tee out/n8n-version.txt
-
-      - name: 导入 workflow（拒绝含 credentials 的文件）
+      - name: 导入 workflow（一次性容器，拒绝 credentials）
         run: |
           set -euo pipefail
           WF="$WORKFLOW_FILE"
@@ -111,28 +91,39 @@ jobs:
           WORKFLOW_ID=$(node -e 'const fs=require("fs");const wf=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(!wf.id){console.error("workflow JSON 缺少顶层 id");process.exit(2);}process.stdout.write(wf.id);' "$WF")
           echo "WORKFLOW_ID=$WORKFLOW_ID" >> "$GITHUB_ENV"
           echo "workflow id: $WORKFLOW_ID"
-          docker cp "$WF" n8n:/tmp/case.json
-          docker exec n8n n8n import:workflow --input=/tmp/case.json | tee out/import.log
+          docker run --rm --entrypoint n8n \
+            -v n8n-data:/home/node/.n8n \
+            -v "$PWD/$WF:/tmp/case.json:ro" \
+            -e N8N_DIAGNOSTICS_ENABLED=false \
+            -e N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=false \
+            "docker.n8n.io/n8nio/n8n:$IMAGE_TAG" \
+            import:workflow --input=/tmp/case.json 2>&1 | tee out/import.log
 
-      - name: 执行并捕获退出码（不因失败终止）
+      - name: 执行并捕获退出码（一次性容器，不因失败终止）
         run: |
           set -uo pipefail
           set +e
-          docker exec n8n n8n execute --id="$WORKFLOW_ID" > out/exec.log 2>&1
+          docker run --rm --entrypoint n8n \
+            -v n8n-data:/home/node/.n8n \
+            -e N8N_DIAGNOSTICS_ENABLED=false \
+            -e N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=false \
+            "docker.n8n.io/n8nio/n8n:$IMAGE_TAG" \
+            execute --id="$WORKFLOW_ID" > out/exec.log 2>&1
           EXIT_CODE=$?
           set -e
           echo "$EXIT_CODE" > out/exit-code.txt
           echo "执行退出码：$EXIT_CODE"
-          tail -n 30 out/exec.log || true
+          tail -n 40 out/exec.log || true
 
-      - name: 记录容器日志、回拷 workflow 与 inspect 摘要
+      - name: 收集附加证据
         if: always()
         run: |
           mkdir -p out
-          docker logs n8n > out/container.log 2>&1 || echo "容器日志不可用" > out/container.log
-          docker cp n8n:/tmp/case.json out/workflow-in-container.json 2>/dev/null || true
-          docker inspect n8n > out/docker-inspect.json 2>/dev/null || true
           docker image inspect --format '{{json .RepoDigests}}' "docker.n8n.io/n8nio/n8n:$IMAGE_TAG" > out/image-digests.json 2>/dev/null || true
+          docker run --rm --entrypoint n8n \
+            -v n8n-data:/home/node/.n8n \
+            "docker.n8n.io/n8nio/n8n:$IMAGE_TAG" list:workflow > out/list-workflow.log 2>&1 || true
+          docker volume inspect n8n-data > out/volume-inspect.json 2>/dev/null || true
           ls -la out
 
       - name: 上传证据 artifact（运行便捷下载，仅 90 天）
@@ -164,8 +155,9 @@ jobs:
             echo "| workflow 文件 | \`$WORKFLOW_FILE\` |"
             echo "| 镜像 tag | \`docker.n8n.io/n8nio/n8n:$IMAGE_TAG\` |"
             echo "| image digest | \`$DIGEST\` |"
-            echo "| 容器内 n8n --version | \`$VERSION\` |"
+            echo "| n8n --version（一次性容器） | \`$VERSION\` |"
             echo "| 执行退出码 | \`$EXIT_CODE\` |"
+            echo "| 日志 | 一次性容器，无服务日志；见 \`out/exec.log\` |"
             echo ""
             echo "**判定**：$VERDICT"
           } >> "$GITHUB_STEP_SUMMARY"

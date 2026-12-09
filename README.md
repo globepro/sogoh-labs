@@ -5,8 +5,8 @@ Public reproduction lab for [sogoh.com](https://www.sogoh.com). This repository 
 ## What is here
 
 - `cases/` — minimal n8n workflow JSON files, one per error case. No credentials, no business logic.
-- `.github/workflows/evidence-n8n.yml` — a manually triggered pipeline that boots a pinned n8n image in Docker, imports a case, runs it, and records the outcome.
-- `results/` — committed output of every run: image digest, `n8n --version` output, exit code, container logs.
+- `.github/workflows/evidence-n8n.yml` — a manually triggered pipeline that runs a pinned n8n image in Docker one-shot containers, imports a case, runs it, and records the outcome.
+- `results/` — committed output of every run: image digest, `n8n --version` output, exit code, command logs.
 
 ## How to reproduce
 
@@ -22,6 +22,10 @@ A non-zero exit code is the expected outcome for most cases: it documents that t
 - Pinned image tags only. A floating tag makes a result unreproducible.
 - No credentials in any case file; the pipeline rejects files containing a `credentials` field.
 - A run standing behind a site claim is linked from that page. If you cannot reproduce a result, open an issue.
+
+## Known incidents
+
+- **2026-12-10 — runs #1 and #2 failed before reaching the case.** The pipeline started the n8n server and then ran `import:workflow` via `docker exec` while the server was still running database migrations. Both processes touched the same SQLite file and one migration ran twice: `SQLITE_ERROR: duplicate column name: createdAt` (run #1) and `storedAt` (run #2). The results from those runs were removed because they documented a flaw in the pipeline, not in the case under test. The pipeline now runs every CLI command in its own one-shot container and never starts the server.
 
 ## Licence
 
