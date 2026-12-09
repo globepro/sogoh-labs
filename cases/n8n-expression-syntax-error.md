@@ -1,21 +1,22 @@
 # CI 用例：`n8n-expression-syntax-error`
 
-> **状态：未实测。** workflow JSON 已入库，但**尚未在 CI 上跑过**。
-> 「预期报错原文」保持 `待 CI 实测`，不得引用、不得据此写正文，也不得从 `n8n-expression-error`
-> 的 `Referenced node doesn't exist` 外推——那是节点引用错误，不是解析错误。
+> **状态：已实测（n8n 3.5.4，2026-12-10）。** 下面的结果表与「实测报错原文」逐字取自
+> `results/expression-syntax-error/3.5.4/`，不是设想值。
 
 | Field | Value |
 | --- | --- |
-| n8n version | 3.5.4（目标镜像；待实测确认） |
-| Image digest | 待 CI 实测 |
-| Exit code | 待 CI 实测 |
-| Run | 待 CI 实测 |
-| Results | `results/expression-syntax-error/3.5.4/`（首次 run 后生成，当前不存在） |
-| Measured | 待 CI 实测（用例建立于 2026-12-10） |
+| n8n version | 3.5.4 |
+| Image digest | `docker.n8n.io/n8nio/n8n@sha256:711ef4abc9c40831af146ee4ee462761af299e24b204d05544f1f95acb325da2` |
+| Exit code | 1 |
+| Run | https://github.com/globepro/sogoh-labs/actions/runs/48348678675/job/148462823085 |
+| Results | `results/expression-syntax-error/3.5.4/` |
+| Measured | 2026-12-10 |
 
 ## 用途
 
 This case exists to compare the parser-level error text against the runtime node-reference error in n8n-expression-error.
+
+对照结论：两种报错都是 `NodeOperationError`、`level: warning`、`shouldReport: true`——文案不同，错误对象形状相同。三案完整对照见仓库 `README.md` 的 `## Cases` 节。
 
 ## 触发条件
 
@@ -23,12 +24,30 @@ Manual Trigger → Edit Fields（`n8n-nodes-base.set`，typeVersion 3.4），字
 一个未闭合的函数调用：`={{ $json.order.customer.name.toUpperCase( }}`。括号少一个 `)`，这个字符串
 本身就不是合法表达式，与输入数据无关；Manual Trigger 不产出 item，执行不需要任何前置数据。
 
-## 预期报错原文
+## 实测报错原文
 
-**待 CI 实测。**
+```
+invalid syntax
+```
 
-3.5.4 上的实际文案以首次 run 的 `out/exec.log` 原文回填。在此之前任何关于「报的是语法错误还是别的」
-的说法都是推测，不得引用。
+| 项 | 值 |
+| --- | --- |
+| 错误类型 | `NodeOperationError` |
+| `level` | `warning` |
+| `shouldReport` | `true` |
+| `context` | `{"parameter":"assignments","itemIndex":0}` |
+| 触发节点 | Edit Fields（`n8n-nodes-base.set` v3.4） |
+| 表达式 | `={{ $json.order.customer.name.toUpperCase( }}` |
+| 栈首行 | `NodeOperationError: invalid syntax at ExecuteContext.execute (.../nodes/Set/v2/manual.mode.ts:243:9)` |
+| 出处 | `results/expression-syntax-error/3.5.4/exec.log`（run 归档的 `out/exec.log`） |
+
+同日同 run 的附加观察（**不是**本用例的原因）：
+
+- `import.log` 中 386 条迁移全部为 `Finished migration`，0 条 `ERROR`——一次性 CLI 容器方案未触发 `duplicate column name`。
+- `list-workflow.log` 显示 `evidExprSyntax01|repro-expression-syntax-error`，命名卷跨 step 保留成功。
+- `Failed to start Python task runner in internal mode. because Python 3 is missing` 出现 1 次，属镜像内缺 Python 3 的启动提示。
+
+对照用语（写正文时只许这样描述）：`Referenced node doesn't exist` 是**引用层**错误（表达式引用了 workflow 里不存在的节点），`invalid syntax` 是**语法层**错误（表达式本身不合法）；两者文案不同但错误对象形状一致。
 
 ## 所选畸形写法与理由
 
@@ -44,10 +63,13 @@ Manual Trigger → Edit Fields（`n8n-nodes-base.set`，typeVersion 3.4），字
 
 ## 反例设想（看起来会失败，实际不会）
 
-- 表达式**合法**、但运行时值为 `undefined`：`={{ $json.order.customer.name }}` 在空输入下不报错。**未实测**
-  （`n8n-expression-error` 的反例段有 1.123.104 的同类读数，但那是 1.x、npm 安装，本 case 不沿用）。
+- 表达式**合法**、但运行时值为 `undefined`：`={{ $json.order.customer.name }}` 在空输入下不报错。
+  **未实测（本 case、3.5.4）**：同类现象只在 1.123.104 / npm 安装上于 2026-12-08 实测过一次
+  （`n8n-expression-error` 反例段：`{{ $json.order.customer.id.toUpperCase() }}` 空输入下执行成功、输出
+  `{"customerId": null}`）。那是 1.x 读数，3.5.4 未单独复测，引用时必须写明版本。
 - 表达式**语法合法**、但引用了不存在的节点：`={{ $('Missing').item.json.x }}` → 报 `Referenced node doesn't exist`。
-  这一条**已在 3.5.4 实测**，但它属于 `n8n-expression-error`，不是本用例的观测对象。
+  这一条**已在 3.5.4 实测**（run [#48346007372](https://github.com/globepro/sogoh-labs/actions/runs/48346007372)），
+  但它属于 `n8n-expression-error`，不是本用例的观测对象。
 - `={{ 1 + }}`、`={{ $json['a' }}` 这两种变形**未做对照测量**，不得声称它们与所选写法产生同一文案。
 
 ## 结构
