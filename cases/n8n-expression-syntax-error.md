@@ -64,9 +64,10 @@ invalid syntax
 ## 反例设想（看起来会失败，实际不会）
 
 - 表达式**合法**、但运行时值为 `undefined`：`={{ $json.order.customer.name }}` 在空输入下不报错。
-  **未实测（本 case、3.5.4）**：同类现象只在 1.123.104 / npm 安装上于 2026-12-08 实测过一次
-  （`n8n-expression-error` 反例段：`{{ $json.order.customer.id.toUpperCase() }}` 空输入下执行成功、输出
-  `{"customerId": null}`）。那是 1.x 读数，3.5.4 未单独复测，引用时必须写明版本。
+  **已在 3.5.4 实测**：`n8n-expression-empty-path`（run
+  [#48351702920](https://github.com/globepro/sogoh-labs/actions/runs/48351702920/job/148473752700)，
+  exit code 0，输出 `{"customerId": null}`，`results/empty-path/3.5.4/`）。此前 1.123.104 的旧读数作废，
+  引用只用 3.5.4 这条。
 - 表达式**语法合法**、但引用了不存在的节点：`={{ $('Missing').item.json.x }}` → 报 `Referenced node doesn't exist`。
   这一条**已在 3.5.4 实测**（run [#48346007372](https://github.com/globepro/sogoh-labs/actions/runs/48346007372)），
   但它属于 `n8n-expression-error`，不是本用例的观测对象。

@@ -26,7 +26,9 @@ One case = one minimal workflow + one Markdown note holding the measured error t
 | [`n8n-expression-error`](cases/n8n-expression-error.md) | **Measured** — run #3, exit code 1 | `Referenced node doesn't exist` | `results/expression-error/3.5.4/` |
 | [`n8n-json-parse-error`](cases/n8n-json-parse-error.md) | **Measured** — run #4, exit code 1 | `Unexpected end of JSON input [line 2]` | `results/json-parse-error/3.5.4/` |
 | [`n8n-expression-syntax-error`](cases/n8n-expression-syntax-error.md) | **Measured** — run #5, exit code 1 | `invalid syntax` | `results/expression-syntax-error/3.5.4/` |
-| [`n8n-expression-empty-path`](cases/n8n-expression-empty-path.md) | **Pending CI** — control case, expected exit code 0 | *(none — expected to succeed)* | pending |
+| [`n8n-expression-empty-path`](cases/n8n-expression-empty-path.md) | **Measured 2026-12-10** — exit code 0, output `customerId: null` | *(none — succeeded)* | `results/empty-path/3.5.4/` |
+
+The control case passed on 3.5.4 (exit code 0, `customerId: null`), which is what makes the "missing deep path does not throw" claim in the site article a measured fact on the same version as the failing cases rather than an assumption.
 
 `n8n-expression-empty-path` is a control case: it is expected to succeed and exists to falsify the intuition that a missing value inside an expression throws.
 
