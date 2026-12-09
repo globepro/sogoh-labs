@@ -1,0 +1,28 @@
+No encryption key found - Auto-generating and saving to: /home/node/.n8n/config
+Initializing n8n process
+n8n ready on ::, port 5678
+Migrations in progress, please do NOT stop the process.
+Starting migration LinkRoleToProjectRelationTable1753953244168
+Finished migration LinkRoleToProjectRelationTable1753953244168
+Starting migration CreateDataStoreTables1754475614601
+Finished migration CreateDataStoreTables1754475614601
+Starting migration ReplaceDataStoreTablesWithDataTables1754475614602
+Finished migration ReplaceDataStoreTablesWithDataTables1754475614602
+Starting migration AddTimestampsToRoleAndRoleIndexes1756906557570
+Migration "AddTimestampsToRoleAndRoleIndexes1756906557570" failed, error: SQLITE_ERROR: duplicate column name: createdAt
+There was an error running database migrations
+There was an error running database migrations
+Error: There was an error running database migrations
+    at Start.exitWithCrash (/usr/local/lib/node_modules/n8n/src/commands/base-command.ts:380:28)
+    at /usr/local/lib/node_modules/n8n/src/commands/base-command.ts:164:18
+    at Start.init (/usr/local/lib/node_modules/n8n/src/commands/base-command.ts:160:4)
+    at Start.init (/usr/local/lib/node_modules/n8n/src/commands/start.ts:222:3)
+    at CommandRegistry.execute (/usr/local/lib/node_modules/n8n/src/command-registry.ts:98:4)
+    at /usr/local/lib/node_modules/n8n/bin/n8n:70:2
+
+SQLITE_ERROR: duplicate column name: createdAt
+QueryFailedError: SQLITE_ERROR: duplicate column name: createdAt
+    at handler (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/@n8n+typeorm@file++++home+runner+_work+n8n+n8n+packages+@n8n+typeorm/node_modules/@n8n/typeorm/dist/driver/sqlite-pooled/SqliteLibrary.js:101:39)
+    at replacement (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/sqlite3@5.1.7/node_modules/sqlite3/lib/trace.js:25:27)
+    at Statement.errBack (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/sqlite3@5.1.7/node_modules/sqlite3/lib/sqlite3.js:15:21)
+
