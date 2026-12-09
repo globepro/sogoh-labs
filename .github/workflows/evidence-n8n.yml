@@ -1,0 +1,194 @@
+name: Evidence — n8n error reproduction
+
+# 本仓库是 sogoh.com 的**公开取证仓库**：只放能被人 fork 重跑的最小用例与流水线，
+# 证据解读与禁用口径不在本仓库；页面映射由站点维护方负责。
+# **失败 run 是观测对象而非故障**：目标是证明报错确实发生，退出码非 0 时 job 仍标
+# success，summary 写明「预期失败，已捕获」；退出码为 0 反而提示用例需复核。
+# 结果同时进 artifact（GitHub 只保留 90 天）与 results/（committed，永久）——两者缺一不可。
+# 目标：任何人在公开仓库里 fork 后手动触发，即可得到同一镜像 tag 下的
+# 版本号原文、镜像 digest、退出码、完整容器日志与 workflow JSON。
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'n8n 镜像 tag（固定版本，禁止 latest）'
+        required: true
+        default: '3.5.4'
+        type: string
+      workflow_file:
+        description: 'cases/ 下的 workflow JSON 相对路径（如 cases/n8n-expression-error.json）'
+        required: true
+        default: 'cases/n8n-expression-error.json'
+        type: string
+      case_name:
+        description: 'artifact 与 results/ 目录命名用（如 n8n-expression-error）'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      IMAGE_TAG: ${{ inputs.image_tag }}
+      WORKFLOW_FILE: ${{ inputs.workflow_file }}
+      CASE_NAME: ${{ inputs.case_name }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 打印并校验环境
+        run: |
+          set -euo pipefail
+          docker --version
+          uname -a
+          mkdir -p out
+
+      - name: 拒绝 latest 与非版本 tag（版本必须可复现）
+        run: |
+          set -euo pipefail
+          if [ "$IMAGE_TAG" = "latest" ]; then
+            echo "::error::image_tag 必须是固定版本号；latest 不可复现，拒绝执行。"
+            exit 1
+          fi
+          if ! printf '%s' "$IMAGE_TAG" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z]+)?$'; then
+            echo "::error::image_tag 格式不合法：$IMAGE_TAG（只接受固定版本，如 3.5.4）"
+            exit 1
+          fi
+
+      - name: 拉取镜像并记录 digest 全文
+        run: |
+          set -euo pipefail
+          IMAGE="docker.n8n.io/n8nio/n8n:$IMAGE_TAG"
+          docker pull "$IMAGE"
+          docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE" | tee out/image-digest.txt
+
+      - name: 启动容器
+        run: |
+          set -euo pipefail
+          docker run -d --name n8n \
+            -p 5678:5678 \
+            -e N8N_SECURE_COOKIE=false \
+            -e N8N_DIAGNOSTICS_ENABLED=false \
+            -e N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=false \
+            "docker.n8n.io/n8nio/n8n:$IMAGE_TAG"
+
+      - name: 等待就绪（最多 120s）
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 60); do
+            if docker exec n8n n8n --version >/dev/null 2>&1; then
+              echo "容器内 n8n 已可执行"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::120s 内容器未就绪，dump 容器日志"
+          docker logs n8n || true
+          exit 1
+
+      - name: 记录容器内 n8n --version 原文
+        run: |
+          set -euo pipefail
+          docker exec n8n n8n --version | tee out/n8n-version.txt
+
+      - name: 导入 workflow（拒绝含 credentials 的文件）
+        run: |
+          set -euo pipefail
+          WF="$WORKFLOW_FILE"
+          if [ ! -f "$WF" ]; then
+            echo "::error::找不到 workflow 文件：$WF（应形如 cases/<case>.json）"
+            exit 1
+          fi
+          if grep -q '"credentials"' "$WF"; then
+            echo "::error::$WF 含 credentials 字段；删除或改占位后重试。"
+            exit 1
+          fi
+          WORKFLOW_ID=$(node -e 'const fs=require("fs");const wf=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(!wf.id){console.error("workflow JSON 缺少顶层 id");process.exit(2);}process.stdout.write(wf.id);' "$WF")
+          echo "WORKFLOW_ID=$WORKFLOW_ID" >> "$GITHUB_ENV"
+          echo "workflow id: $WORKFLOW_ID"
+          docker cp "$WF" n8n:/tmp/case.json
+          docker exec n8n n8n import:workflow --input=/tmp/case.json | tee out/import.log
+
+      - name: 执行并捕获退出码（不因失败终止）
+        run: |
+          set -uo pipefail
+          set +e
+          docker exec n8n n8n execute --id="$WORKFLOW_ID" > out/exec.log 2>&1
+          EXIT_CODE=$?
+          set -e
+          echo "$EXIT_CODE" > out/exit-code.txt
+          echo "执行退出码：$EXIT_CODE"
+          tail -n 30 out/exec.log || true
+
+      - name: 记录容器日志、回拷 workflow 与 inspect 摘要
+        if: always()
+        run: |
+          mkdir -p out
+          docker logs n8n > out/container.log 2>&1 || echo "容器日志不可用" > out/container.log
+          docker cp n8n:/tmp/case.json out/workflow-in-container.json 2>/dev/null || true
+          docker inspect n8n > out/docker-inspect.json 2>/dev/null || true
+          docker image inspect --format '{{json .RepoDigests}}' "docker.n8n.io/n8nio/n8n:$IMAGE_TAG" > out/image-digests.json 2>/dev/null || true
+          ls -la out
+
+      - name: 上传证据 artifact（运行便捷下载，仅 90 天）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-${{ inputs.case_name }}-${{ inputs.image_tag }}
+          path: out/
+          if-no-files-found: warn
+
+      - name: 写 job summary（预期失败标 success，但必须写明）
+        if: always()
+        run: |
+          DIGEST=$(cat out/image-digest.txt 2>/dev/null || echo "（未取得）")
+          VERSION=$(cat out/n8n-version.txt 2>/dev/null || echo "（未取得）")
+          EXIT_CODE=$(cat out/exit-code.txt 2>/dev/null || echo "（未执行）")
+          VERDICT="预期失败，已捕获（退出码非 0 是本 case 的观测目标）"
+          if [ "$EXIT_CODE" = "0" ]; then
+            VERDICT="⚠️ 退出码为 0：本 case 预期失败却成功，需复核用例或该版本的行为"
+          elif [ "$EXIT_CODE" = "（未执行）" ]; then
+            VERDICT="未执行（前置步骤失败），非成功也非预期失败"
+          fi
+          {
+            echo "## CI 取证：$CASE_NAME"
+            echo ""
+            echo "| 项 | 值 |"
+            echo "| --- | --- |"
+            echo "| case | \`$CASE_NAME\` |"
+            echo "| workflow 文件 | \`$WORKFLOW_FILE\` |"
+            echo "| 镜像 tag | \`docker.n8n.io/n8nio/n8n:$IMAGE_TAG\` |"
+            echo "| image digest | \`$DIGEST\` |"
+            echo "| 容器内 n8n --version | \`$VERSION\` |"
+            echo "| 执行退出码 | \`$EXIT_CODE\` |"
+            echo ""
+            echo "**判定**：$VERDICT"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 回写结果到 results/（永久留存，artifact 仅 90 天）
+        if: always()
+        run: |
+          set -euo pipefail
+          DEST="results/${CASE_NAME}/${IMAGE_TAG}"
+          mkdir -p "$DEST"
+          cp -r out/. "$DEST"/ 2>/dev/null || true
+          echo "$DEST"
+
+      - name: 提交结果
+        if: always()
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "results/${CASE_NAME}/${IMAGE_TAG}" || true
+          if git diff --cached --quiet; then
+            echo "无变化，跳过提交"
+          else
+            git commit -m "evidence: ${CASE_NAME} on n8n ${IMAGE_TAG}"
+            git push
+          fi

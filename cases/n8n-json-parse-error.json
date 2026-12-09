@@ -1,0 +1,36 @@
+{
+  "id": "evidJsonRepro01",
+  "name": "repro-json-parse-error",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "c3c3c3c3-3333-4333-8333-333333333333",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const raw = '{\"order\": ';\nconst parsed = JSON.parse(raw);\nreturn [{ json: parsed }];",
+        "notice": ""
+      },
+      "id": "d4d4d4d4-4444-4444-8444-444444444444",
+      "name": "Code",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "Code", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {},
+  "staticData": null,
+  "pinData": {},
+  "active": false
+}
