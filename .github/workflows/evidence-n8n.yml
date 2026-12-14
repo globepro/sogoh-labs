@@ -13,6 +13,13 @@ name: Evidence — n8n error reproduction
 # column name`（2026-12-10 实证：run #1 报 createdAt，run #2 报 storedAt）。
 
 on:
+  # 手动 dispatch 是常规入口；下面的 push 触发器只匹配单个 case 文件，
+  # 目的是在没有 API token 的环境里也能产出同一份 pinned 证据。
+  # 该路径只在新增/修改此一个用例文件时触发，commit-back 写 results/ 不会回环。
+  push:
+    branches: [main]
+    paths:
+      - 'cases/n8n-connection-refused.json'
   workflow_dispatch:
     inputs:
       image_tag:
@@ -46,10 +53,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      IMAGE_TAG: ${{ inputs.image_tag }}
-      WORKFLOW_FILE: ${{ inputs.workflow_file }}
-      CASE_NAME: ${{ inputs.case_name }}
-      EXPECT_EXIT: ${{ inputs.expect_exit }}
+      # push 触发时 inputs 为空，回落到该用例的固定值（pinned tag，不浮动）。
+      IMAGE_TAG: ${{ inputs.image_tag || '3.5.4' }}
+      WORKFLOW_FILE: ${{ inputs.workflow_file || 'cases/n8n-connection-refused.json' }}
+      CASE_NAME: ${{ inputs.case_name || 'n8n-connection-refused' }}
+      EXPECT_EXIT: ${{ inputs.expect_exit || 'nonzero' }}
 
     steps:
       - uses: actions/checkout@v4

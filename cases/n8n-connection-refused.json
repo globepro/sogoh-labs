@@ -1,0 +1,35 @@
+{
+  "id": "evidConnRefused01",
+  "name": "repro-connection-refused",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "e5e5e5e5-5555-4555-8555-555555555555",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:3000/",
+        "method": "GET",
+        "options": {}
+      },
+      "id": "f6f6f6f6-6666-4666-8666-666666666666",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [220, 0]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "HTTP Request", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {},
+  "staticData": null,
+  "pinData": {},
+  "active": false
+}
