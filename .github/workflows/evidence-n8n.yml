@@ -13,13 +13,15 @@ name: Evidence — n8n error reproduction
 # column name`（2026-12-10 实证：run #1 报 createdAt，run #2 报 storedAt）。
 
 on:
-  # 手动 dispatch 是常规入口；下面的 push 触发器只匹配单个 case 文件，
+  # 手动 dispatch 是常规入口；下面的 push 触发器只匹配 cases/ 下的用例文件，
   # 目的是在没有 API token 的环境里也能产出同一份 pinned 证据。
-  # 该路径只在新增/修改此一个用例文件时触发，commit-back 写 results/ 不会回环。
+  # 用例名由本次提交改动的 case 文件名推断（见「解析用例」步骤）；
+  # commit-back 只写 results/，不会回环；push 触发固定 expect_exit=nonzero，
+  # control case 仍需手动 dispatch 填 expect_exit=zero。
   push:
     branches: [main]
     paths:
-      - 'cases/n8n-connection-refused.json'
+      - 'cases/*.json'
   workflow_dispatch:
     inputs:
       image_tag:
@@ -53,14 +55,40 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      # push 触发时 inputs 为空，回落到该用例的固定值（pinned tag，不浮动）。
+      # push 触发时 inputs 为空：tag 回落到 pinned 3.5.4，workflow/case 由改动文件推断。
       IMAGE_TAG: ${{ inputs.image_tag || '3.5.4' }}
-      WORKFLOW_FILE: ${{ inputs.workflow_file || 'cases/n8n-connection-refused.json' }}
-      CASE_NAME: ${{ inputs.case_name || 'n8n-connection-refused' }}
+      WORKFLOW_FILE: ${{ inputs.workflow_file || '' }}
+      CASE_NAME: ${{ inputs.case_name || '' }}
       EXPECT_EXIT: ${{ inputs.expect_exit || 'nonzero' }}
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          # push 触发需要上一提交来比对改动文件；默认 fetch-depth: 1 拿不到。
+          fetch-depth: 2
+
+      - name: 解析用例（dispatch 用输入；push 按本次提交改动的 case 文件推断）
+        run: |
+          set -euo pipefail
+          if [ -n "$WORKFLOW_FILE" ] && [ -n "$CASE_NAME" ]; then
+            echo "workflow_dispatch 输入：$WORKFLOW_FILE → case $CASE_NAME（expect_exit=$EXPECT_EXIT）"
+            exit 0
+          fi
+          BEFORE="${{ github.event.before }}"
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            BEFORE=$(git rev-parse HEAD~1)
+          fi
+          CHANGED=$(git diff --name-only "$BEFORE" "${{ github.sha }}" -- 'cases/*.json' | head -n 1)
+          if [ -z "$CHANGED" ]; then
+            echo "::error::无法推断用例：push 触发要求本次提交变更 cases/<case>.json"
+            exit 1
+          fi
+          DERIVED_CASE=$(basename "$CHANGED" .json)
+          {
+            echo "WORKFLOW_FILE=$CHANGED"
+            echo "CASE_NAME=$DERIVED_CASE"
+          } >> "$GITHUB_ENV"
+          echo "push 触发解析：$CHANGED → case $DERIVED_CASE（expect_exit 固定 $EXPECT_EXIT）"
 
       - name: 打印并校验环境
         run: |
@@ -148,7 +176,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: evidence-${{ inputs.case_name }}-${{ inputs.image_tag }}
+          name: evidence-${{ inputs.case_name || 'push' }}-${{ inputs.image_tag || '3.5.4' }}
           path: out/
           if-no-files-found: warn
 
