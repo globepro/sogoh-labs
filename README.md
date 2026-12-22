@@ -28,6 +28,7 @@ One case = one minimal workflow + one Markdown note holding the measured error t
 | [`n8n-expression-syntax-error`](cases/n8n-expression-syntax-error.md) | **Measured** — run #5, exit code 1 | `invalid syntax` | `results/expression-syntax-error/3.5.4/` |
 | [`n8n-expression-empty-path`](cases/n8n-expression-empty-path.md) | **Measured 2026-12-10** — exit code 0, output `customerId: null` | *(none — succeeded)* | `results/empty-path/3.5.4/` |
 | [`n8n-connection-refused`](cases/n8n-connection-refused.md) | **Measured 2026-12-14** — run #6, exit code 1 | `The service refused the connection - perhaps it is offline` | `results/n8n-connection-refused/3.5.4/` |
+| [`n8n-401-unauthorized`](cases/n8n-401-unauthorized.md) | **Measured 2026-12-22** — run #8, exit code 1 | `Authorization failed - please check your credentials` | `results/n8n-401-unauthorized/3.5.4/` |
 
 The control case passed on 3.5.4 (exit code 0, `customerId: null`), which is what makes the "missing deep path does not throw" claim in the site article a measured fact on the same version as the failing cases rather than an assumption.
 
@@ -52,7 +53,7 @@ Three caveats worth stating up front:
 - Pinned image tags only. A floating tag makes a result unreproducible.
 - No credentials in any case file; the pipeline rejects files containing a `credentials` field.
 - A run standing behind a site claim is linked from that page. If you cannot reproduce a result, open an issue.
-- `cases/n8n-connection-refused.json` also has a scoped `push` trigger (that one path only) so the pinned pipeline can produce evidence where no dispatch token is available. It runs with `image_tag=3.5.4` and `expect_exit=nonzero`; control cases still require a manual dispatch with `expect_exit=zero`.
+- The workflow also has a scoped `push` trigger on `cases/*.json` (any case JSON changed on `main`) so the pinned pipeline can produce evidence where no dispatch token is available. It derives `case_name` from the changed file, runs with `image_tag=3.5.4` and `expect_exit=nonzero`; control cases still require a manual dispatch with `expect_exit=zero`.
 
 ## Known incidents
 
