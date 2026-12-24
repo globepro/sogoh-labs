@@ -1,1 +1,56 @@
-[]
+[
+    {
+        "Name": "lab502",
+        "Id": "a0dcdbe92ffe1050552ef26f77f17acc9fd78694d40a78982a5dc2f462df10cf",
+        "Created": "2026-12-24T05:16:40.501636211Z",
+        "Scope": "local",
+        "Driver": "bridge",
+        "EnableIPv4": true,
+        "EnableIPv6": false,
+        "IPAM": {
+            "Driver": "default",
+            "Options": {},
+            "Config": [
+                {
+                    "Subnet": "172.18.0.0/16",
+                    "Gateway": "172.18.0.1"
+                }
+            ]
+        },
+        "Internal": false,
+        "Attachable": false,
+        "Ingress": false,
+        "ConfigFrom": {
+            "Network": ""
+        },
+        "ConfigOnly": false,
+        "Options": {},
+        "Labels": {},
+        "Containers": {
+            "69fcd4e6cfe90cb8ad821dae3df9ed83dc3d31a3122100a6073859ddb1a52ba7": {
+                "Name": "upstream",
+                "EndpointID": "1bd67439d8f046ccd466fada173a8b19e4e564acb439e617db4509ad1e5b767a",
+                "MacAddress": "ca:63:3f:a7:3d:34",
+                "IPv4Address": "172.18.0.2/16",
+                "IPv6Address": ""
+            },
+            "dbd60c7e8f1c1857f59c89d7e8532ba57c73dc1f2b2f3c7d834d44c2e3e6fc82": {
+                "Name": "gateway",
+                "EndpointID": "72b53788f73c4635ba14a1611d117cf7b92034c74639aa213f19cd8c724ae30d",
+                "MacAddress": "ba:d7:20:0f:58:77",
+                "IPv4Address": "172.18.0.3/16",
+                "IPv6Address": ""
+            }
+        },
+        "Status": {
+            "IPAM": {
+                "Subnets": {
+                    "172.18.0.0/16": {
+                        "IPsInUse": 5,
+                        "DynamicIPsAvailable": 65531
+                    }
+                }
+            }
+        }
+    }
+]

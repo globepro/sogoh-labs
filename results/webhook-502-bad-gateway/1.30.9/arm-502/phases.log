@@ -1,0 +1,11 @@
+[2026-12-24T05:16:41Z] arm 502: start conf=cases/webhook-502/gateway-502.conf image=nginx@sha256:3365b0811db5367912f2591c660ec6b4ec3795f3a9e02f675104d1bd25bbb652
+[2026-12-24T05:16:41Z] arm 502: gateway container d383f657fd6b23365926b9275f51cd1921d533748acf4a3dad5b6f9805210788
+[2026-12-24T05:16:41Z] arm 502: healthz=200 after 1 tries
+[2026-12-24T05:16:41Z] arm 502: logs truncated on gateway and upstream
+[2026-12-24T05:16:41Z] arm 502: sending POST /webhook
+[2026-12-24T05:16:41Z] arm 502: request done curl_exit=0 http_code=502 time_total=0.000833 time_starttransfer=0.000752 size_download=157 remote_ip=127.0.0.1 remote_port=18080 local_port=46006 
+[2026-12-24T05:17:01Z] arm 502: gateway access.log capture failed
+[2026-12-24T05:17:21Z] arm 502: gateway error.log capture failed
+[2026-12-24T05:17:41Z] arm 502: upstream access.log capture failed
+[2026-12-24T05:18:01Z] arm 502: upstream error.log capture failed
+[2026-12-24T05:19:01Z] arm 502: arm 502 finished
