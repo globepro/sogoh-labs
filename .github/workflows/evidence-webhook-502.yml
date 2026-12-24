@@ -66,15 +66,12 @@ jobs:
           docker image inspect --format '{{.Id}}' "nginx:${NGINX_TAG}" > out/image-id.txt
           docker run --rm "nginx@${NGINX_DIGEST}" nginx -v 2>&1 | tee out/nginx-version.txt
 
-      - name: 校验三层配置（nginx -t，一次性容器）
+      - name: 校验 upstream 配置（nginx -t，一次性容器）
         run: |
           set -euo pipefail
-          for cfg in upstream.conf gateway-502.conf gateway-200.conf; do
-            echo "--- nginx -t: $cfg"
-            timeout -k 5 60 docker run --rm \
-              -v "$PWD/cases/webhook-502/${cfg}:/etc/nginx/conf.d/default.conf:ro" \
-              "nginx@${NGINX_DIGEST}" nginx -t 2>&1 | tee "out/nginx-t-${cfg}.txt"
-          done
+          timeout -k 5 60 docker run --rm \
+            -v "$PWD/cases/webhook-502/upstream.conf:/etc/nginx/conf.d/default.conf:ro" \
+            "nginx@${NGINX_DIGEST}" nginx -t 2>&1 | tee out/nginx-t-upstream.conf.txt
 
       - name: 起三层链路（upstream + docker 网络）
         run: |
@@ -94,6 +91,16 @@ jobs:
           fi
           docker ps --format '{{.Names}} {{.Image}} {{.Ports}}' | tee out/docker-ps.txt
           docker network inspect lab502 > out/network-inspect.json
+
+      - name: 校验 gateway 配置（nginx -t，在 lab502 网络上解析 upstream）
+        run: |
+          set -euo pipefail
+          for cfg in gateway-502.conf gateway-200.conf; do
+            echo "--- nginx -t: $cfg"
+            timeout -k 5 60 docker run --rm --network lab502 \
+              -v "$PWD/cases/webhook-502/${cfg}:/etc/nginx/conf.d/default.conf:ro" \
+              "nginx@${NGINX_DIGEST}" nginx -t 2>&1 | tee "out/nginx-t-${cfg}.txt"
+          done
 
       - name: 臂 A — 502（gateway 代理到 upstream:9999，无人监听）
         env:
