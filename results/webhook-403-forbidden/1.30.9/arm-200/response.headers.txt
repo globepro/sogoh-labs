@@ -1,0 +1,7 @@
+HTTP/1.1 200 OK
+Server: nginx/1.30.9
+Date: Fri, 25 Dec 2026 10:17:47 GMT
+Content-Type: application/json
+Content-Length: 37
+Connection: keep-alive
+

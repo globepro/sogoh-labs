@@ -1,0 +1,2 @@
+gateway Up Less than a second 0.0.0.0:18080->80/tcp, [::]:18080->80/tcp
+upstream Up 1 second 0.0.0.0:18081->80/tcp, [::]:18081->80/tcp

@@ -1,0 +1,10 @@
+[2026-12-25T10:17:45Z] arm 403: start upstream_conf=cases/webhook-403/upstream-403.conf gateway_conf=cases/webhook-403/gateway.conf image=nginx@sha256:3365b0811db5367912f2591c660ec6b4ec3795f3a9e02f675104d1bd25bbb652
+[2026-12-25T10:17:45Z] arm 403: upstream container 752505b55af56ada1b7a62eaedde59ef7d0dca1c84ced2bfc8674f59047b3847
+[2026-12-25T10:17:45Z] arm 403: upstream healthz=200 after 1 tries
+[2026-12-25T10:17:46Z] arm 403: gateway container 28182936390e3c0ff6039a360fc192bde1b736dfe87f8dc7b892d0af9a4f346c
+[2026-12-25T10:17:46Z] arm 403: gateway healthz=200 after 1 tries
+[2026-12-25T10:17:46Z] arm 403: logs truncated on gateway and upstream
+[2026-12-25T10:17:46Z] arm 403: sending POST /webhook
+[2026-12-25T10:17:46Z] arm 403: request done curl_exit=0 http_code=403 time_total=0.000910 time_starttransfer=0.000835 size_download=153 remote_ip=127.0.0.1 remote_port=18080 local_port=42600 
+[2026-12-25T10:17:46Z] arm 403: direct upstream probe
+[2026-12-25T10:17:46Z] arm 403: arm 403 finished

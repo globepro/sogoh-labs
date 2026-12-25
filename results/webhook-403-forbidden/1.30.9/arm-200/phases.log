@@ -1,0 +1,10 @@
+[2026-12-25T10:17:46Z] arm 200: start upstream_conf=cases/webhook-403/upstream-200.conf gateway_conf=cases/webhook-403/gateway.conf image=nginx@sha256:3365b0811db5367912f2591c660ec6b4ec3795f3a9e02f675104d1bd25bbb652
+[2026-12-25T10:17:47Z] arm 200: upstream container c5bfa49a4f9966dfd72bb99e4168ae733745ec5cefb716a96716b24d3e1195f4
+[2026-12-25T10:17:47Z] arm 200: upstream healthz=200 after 1 tries
+[2026-12-25T10:17:47Z] arm 200: gateway container e6bea5ed362034e5c04898135bb686c003a4ad653ea038aa56741ac120a55c40
+[2026-12-25T10:17:47Z] arm 200: gateway healthz=200 after 1 tries
+[2026-12-25T10:17:47Z] arm 200: logs truncated on gateway and upstream
+[2026-12-25T10:17:47Z] arm 200: sending POST /webhook
+[2026-12-25T10:17:47Z] arm 200: request done curl_exit=0 http_code=200 time_total=0.000985 time_starttransfer=0.000911 size_download=37 remote_ip=127.0.0.1 remote_port=18080 local_port=42620 
+[2026-12-25T10:17:48Z] arm 200: direct upstream probe
+[2026-12-25T10:17:48Z] arm 200: arm 200 finished
