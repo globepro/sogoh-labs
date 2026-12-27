@@ -18,6 +18,7 @@ on:
     paths:
       - 'cases/webhook-504/**'
       - 'cases/webhook-504-timeout.md'
+      - '.github/workflows/evidence-webhook-504.yml'
   workflow_dispatch:
 
 permissions:
@@ -82,7 +83,10 @@ jobs:
             exit 1
           fi
           echo "BUSYBOX_IMAGE=$BB" >> "$GITHUB_ENV"
-          docker run --rm "$BB" busybox 2>&1 | head -n 1 | tee out/busybox-version.txt
+          # `head` runs inside the container on purpose: on the runner, head
+          # closing the pipe while busybox still writes usage would give
+          # SIGPIPE (141) and fail the step under pipefail.
+          docker run --rm "$BB" sh -c 'busybox 2>&1 | head -n 1' | tee out/busybox-version.txt
 
       - name: 校验 upstream 配置（nginx -t，一次性容器）
         run: |
