@@ -28,9 +28,10 @@ itself, not how many times a client or proxy retries it.
 
 | File | Role |
 | --- | --- |
-| `gateway.conf` | gateway site config, identical in both arms; `proxy_read_timeout 2s`, custom `sogoh_timing` access log with `rt=` / `urt=` / `us=` |
+| `logformat.conf` | `log_format sogoh_timing …;` — mounted as `/etc/nginx/conf.d/00-sogoh-logformat.conf` so it sits in the `http` context (nginx rejects `log_format` inside a `server` block) |
+| `gateway.conf` | gateway site config, identical in both arms; `proxy_read_timeout 2s`, writes the `sogoh_timing` access log with `rt=` / `urt=` / `us=` |
 | `upstream-200.conf` | control upstream: nginx answers 200 JSON on `/webhook` |
-| `run-arm.sh` | runs one arm: start upstream (kind `hang` or `nginx`), start gateway, wait for readiness, truncate logs, send one POST, capture |
+| `run-arm.sh` | runs one arm: start upstream (kind `hang` or `nginx`), start gateway, wait for readiness, truncate logs, send one POST, capture; mounts `logformat.conf` into both nginx containers |
 
 ## What one arm captures
 

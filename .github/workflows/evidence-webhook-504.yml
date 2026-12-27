@@ -92,6 +92,7 @@ jobs:
         run: |
           set -euo pipefail
           timeout -k 5 60 docker run --rm \
+            -v "$PWD/cases/webhook-504/logformat.conf:/etc/nginx/conf.d/00-sogoh-logformat.conf:ro" \
             -v "$PWD/cases/webhook-504/upstream-200.conf:/etc/nginx/conf.d/default.conf:ro" \
             "nginx@${NGINX_DIGEST}" nginx -t 2>&1 | tee out/nginx-t-upstream-200.conf.txt
 
@@ -100,6 +101,7 @@ jobs:
           set -euo pipefail
           docker network create lab504
           docker run -d --name upstream --network lab504 \
+            -v "$PWD/cases/webhook-504/logformat.conf:/etc/nginx/conf.d/00-sogoh-logformat.conf:ro" \
             -v "$PWD/cases/webhook-504/upstream-200.conf:/etc/nginx/conf.d/default.conf:ro" \
             -p 18081:80 \
             "nginx@${NGINX_DIGEST}" > out/upstream-container-id.txt
@@ -117,6 +119,7 @@ jobs:
         run: |
           set -euo pipefail
           timeout -k 5 60 docker run --rm --network lab504 \
+            -v "$PWD/cases/webhook-504/logformat.conf:/etc/nginx/conf.d/00-sogoh-logformat.conf:ro" \
             -v "$PWD/cases/webhook-504/gateway.conf:/etc/nginx/conf.d/default.conf:ro" \
             "nginx@${NGINX_DIGEST}" nginx -t 2>&1 | tee out/nginx-t-gateway.conf.txt
           docker network inspect lab504 > out/network-inspect.json

@@ -71,6 +71,7 @@ if [ "$KIND" = "hang" ]; then
   fi
 else
   if ! timeout -k 5 90 docker run -d --name upstream --network lab504 \
+    -v "$PWD/cases/webhook-504/logformat.conf:/etc/nginx/conf.d/00-sogoh-logformat.conf:ro" \
     -v "$PWD/cases/webhook-504/upstream-200.conf:/etc/nginx/conf.d/default.conf:ro" \
     -p 18081:80 \
     "$NGINX_IMAGE" > "$DEST/upstream-container-id.txt" 2> "$DEST/upstream-run.err"; then
@@ -98,6 +99,7 @@ fi
 
 # --- gateway: same config in both arms --------------------------------------
 if ! timeout -k 5 90 docker run -d --name gateway --network lab504 \
+  -v "$PWD/cases/webhook-504/logformat.conf:/etc/nginx/conf.d/00-sogoh-logformat.conf:ro" \
   -v "$PWD/cases/webhook-504/gateway.conf:/etc/nginx/conf.d/default.conf:ro" \
   -p 18080:80 \
   "$NGINX_IMAGE" > "$DEST/gateway-container-id.txt" 2> "$DEST/gateway-run.err"; then
