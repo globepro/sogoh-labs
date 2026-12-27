@@ -40,6 +40,7 @@ itself, not how many times a client or proxy retries it.
 - `gateway-access.log`, `gateway-error.log` — the gateway's own record (504 + `upstream timed out`)
 - `upstream-access.log`, `upstream-error.log` — for the `200` arm
 - `upstream-received.txt`, `upstream-received-bytes.txt` — for the `504` arm: what the silent upstream actually got
+- `upstream-proc-net.txt` — for the `504` arm: `/proc/net/tcp` and `/proc/net/tcp6` at readiness time, so the listening address is on record (busybox `nc` tries IPv6 first)
 - `phases.log` — timestamped phase markers, plus `upstream-container-log.txt` and the ready line
   for the silent listener (where no access log exists)
 

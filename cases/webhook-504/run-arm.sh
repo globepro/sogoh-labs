@@ -44,8 +44,14 @@ if [ "$KIND" = "hang" ]; then
   # One listener, one connection. `sleep 60` keeps stdin open and silent, so nc
   # writes zero bytes back and never closes; the request bytes it does receive
   # land in /tmp/capture/received.txt.
+  #
+  # Busybox nc opens an AF_INET6 socket first and only falls back to IPv4 when
+  # IPv6 is unavailable (networking/nc_bloaty.c: "We try IPv6, then IPv4"), so a
+  # plain `nc -l -p 80` may sit in /proc/net/tcp6 as :: port 0050. Bind 0.0.0.0
+  # explicitly with -s when the build has it, and fall back to the plain form if
+  # -s is rejected; readiness below accepts either address family.
   if ! timeout -k 5 90 docker run -d --name upstream --network lab504 \
-    "$BUSYBOX_IMAGE" sh -c 'mkdir -p /tmp/capture; sleep 60 | nc -l -p 80 > /tmp/capture/received.txt' \
+    "$BUSYBOX_IMAGE" sh -c 'mkdir -p /tmp/capture; sleep 60 | nc -l -p 80 -s 0.0.0.0 > /tmp/capture/received.txt 2>/tmp/capture/nc.err || { sleep 60 | nc -l -p 80 > /tmp/capture/received.txt; }' \
     > "$DEST/upstream-container-id.txt" 2> "$DEST/upstream-run.err"; then
     say "upstream container start FAILED (see upstream-run.err)"
     cat "$DEST/upstream-run.err" >&2
@@ -57,15 +63,17 @@ if [ "$KIND" = "hang" ]; then
   utries=0
   for i in $(seq 1 40); do
     utries=$i
-    if timeout 6 docker exec upstream sh -c "grep -qi '00000000:0050' /proc/net/tcp" 2>/dev/null; then
+    if timeout 6 docker exec upstream sh -c "grep -qi ':0050 ' /proc/net/tcp || grep -qi ':0050 ' /proc/net/tcp6" 2>/dev/null; then
       ucode="listening"
       break
     fi
     sleep 0.5
   done
+  timeout 20 docker exec upstream sh -c 'cat /proc/net/tcp /proc/net/tcp6' > "$DEST/upstream-proc-net.txt" 2>&1 || true
   say "upstream listener=$ucode after ${utries} tries"
   if [ "$ucode" != "listening" ]; then
     timeout 20 docker logs upstream > "$DEST/upstream-startup.log" 2>&1 || true
+    timeout 20 docker exec upstream sh -c 'cat /tmp/capture/nc.err 2>/dev/null' > "$DEST/upstream-nc.err" 2>&1 || true
     say "upstream never started listening; aborting arm"
     exit 0
   fi
