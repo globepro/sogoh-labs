@@ -1,0 +1,10 @@
+POST /webhook HTTP/1.1
+Host: 127.0.0.1
+X-Real-IP: 172.18.0.1
+Content-Length: 40
+User-Agent: curl/8.18.0
+Accept: */*
+content-type: application/json
+x-sogoh-arm: 504
+
+{"event":"invoice.created","id":"evt_1"}

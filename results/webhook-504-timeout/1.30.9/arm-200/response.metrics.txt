@@ -1,7 +1,7 @@
 http_code=200
-time_total=0.001010
-time_starttransfer=0.000947
+time_total=0.000848
+time_starttransfer=0.000780
 size_download=37
 remote_ip=127.0.0.1
 remote_port=18080
-local_port=40930
+local_port=56894

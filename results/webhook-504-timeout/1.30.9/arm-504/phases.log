@@ -1,4 +1,9 @@
-[2026-12-27T06:56:34Z] arm 504: start upstream_kind=hang gateway_conf=cases/webhook-504/gateway.conf image=nginx@sha256:3365b0811db5367912f2591c660ec6b4ec3795f3a9e02f675104d1bd25bbb652 busybox=busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
-[2026-12-27T06:56:34Z] arm 504: upstream container d5689b82c47f850799411df01492db3e48a3bd8b8225f4b4b76554f273d288be (busybox nc, accepts and stays silent)
-[2026-12-27T06:56:56Z] arm 504: upstream listener= after 40 tries
-[2026-12-27T06:56:56Z] arm 504: upstream never started listening; aborting arm
+[2026-12-27T07:01:51Z] arm 504: start upstream_kind=hang gateway_conf=cases/webhook-504/gateway.conf image=nginx@sha256:3365b0811db5367912f2591c660ec6b4ec3795f3a9e02f675104d1bd25bbb652 busybox=busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+[2026-12-27T07:01:51Z] arm 504: upstream container f58d921bec5a7feba198e0e6dbbbd578b7149359322a0602a7962410f10b9f39 (busybox nc, accepts and stays silent)
+[2026-12-27T07:01:52Z] arm 504: upstream listener=listening after 1 tries
+[2026-12-27T07:01:52Z] arm 504: gateway container 29577da7eaf066f7598170adb7e554d48afdfee959b92f7f2d1f605d0df6a0c5
+[2026-12-27T07:01:52Z] arm 504: gateway healthz=200 after 1 tries
+[2026-12-27T07:01:52Z] arm 504: logs truncated on gateway (upstream is a silent listener, nothing to truncate)
+[2026-12-27T07:01:52Z] arm 504: sending POST /webhook
+[2026-12-27T07:01:54Z] arm 504: request done curl_exit=0 http_code=504 time_total=2.002940 time_starttransfer=2.002825 size_download=167 remote_ip=127.0.0.1 remote_port=18080 local_port=56880 
+[2026-12-27T07:01:55Z] arm 504: arm 504 finished

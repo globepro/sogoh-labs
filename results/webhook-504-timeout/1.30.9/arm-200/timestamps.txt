@@ -1,8 +1,8 @@
-started_utc=2026-12-27T06:56:57Z
+started_utc=2026-12-27T07:01:56Z
 arm=200
 upstream_kind=nginx
 gateway_conf=cases/webhook-504/gateway.conf
 upstream_conf=cases/webhook-504/upstream-200.conf
 nginx_image=nginx@sha256:3365b0811db5367912f2591c660ec6b4ec3795f3a9e02f675104d1bd25bbb652
 busybox_image=busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
-ended_utc=2026-12-27T06:56:57Z
+ended_utc=2026-12-27T07:01:56Z
