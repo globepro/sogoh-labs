@@ -4,7 +4,7 @@ Public reproduction lab for [sogoh.com](https://www.sogoh.com). This repository 
 
 ## What is here
 
-- `cases/` — minimal n8n workflow JSON files, one per error case. No credentials, no business logic.
+- `cases/` — minimal n8n workflow JSON files, one per error case. No credentials, no business logic. The webhook cases live in `cases/webhook-403/`, `cases/webhook-502/` and `cases/webhook-504/` (nginx/busybox configs + `run-arm.sh`), with a matching `cases/webhook-*-*.md` note each.
 - `.github/workflows/evidence-n8n.yml` — a manually triggered pipeline that runs a pinned n8n image in Docker one-shot containers, imports a case, runs it, and records the outcome.
 - `results/` — committed output of every run: image digest, `n8n --version` output, exit code, command logs.
 
@@ -29,6 +29,16 @@ One case = one minimal workflow + one Markdown note holding the measured error t
 | [`n8n-expression-empty-path`](cases/n8n-expression-empty-path.md) | **Measured 2026-12-10** — exit code 0, output `customerId: null` | *(none — succeeded)* | `results/empty-path/3.5.4/` |
 | [`n8n-connection-refused`](cases/n8n-connection-refused.md) | **Measured 2026-12-14** — run #6, exit code 1 | `The service refused the connection - perhaps it is offline` | `results/n8n-connection-refused/3.5.4/` |
 | [`n8n-401-unauthorized`](cases/n8n-401-unauthorized.md) | **Measured 2026-12-22** — run #8, exit code 1 | `Authorization failed - please check your credentials` | `results/n8n-401-unauthorized/3.5.4/` |
+
+### Webhook cases (sender → nginx gateway → upstream)
+
+These cases run in dedicated workflows (`Evidence — webhook 403/502/504`), each pinned by digest (`nginx:1.30.9`, digest `3365b081…`; the 504 case also pins `busybox:1.36.1`, digest `73aaf090…`). One arm reproduces the failure, the paired arm is a 200 control; both are one `curl` POST to `127.0.0.1:18080/webhook` through the same gateway config. The 504 case uses `proxy_read_timeout 2s` (nginx's default is 60s) and `proxy_next_upstream off` on purpose so one arm finishes in seconds and the case measures the timeout itself.
+
+| Case | Status on nginx 1.30.9 | Known reading | Results |
+| --- | --- | --- | --- |
+| [`webhook-502-bad-gateway`](cases/webhook-502-bad-gateway.md) | **Measured 2026-12-24** — run #3, both arms success | `HTTP/1.1 502 Bad Gateway`, 157 B `text/html` (`proxy_pass` → `upstream:9999` with no listener; control `upstream:80` → 200, 37 B JSON) | `results/webhook-502-bad-gateway/1.30.9/` |
+| [`webhook-403-forbidden`](cases/webhook-403-forbidden.md) | **Measured 2026-12-25** — run #1, both arms success | `HTTP/1.1 403 Forbidden`, 153 B; upstream error log `access forbidden by rule` (control `return 200` → 200, 37 B JSON) | `results/webhook-403-forbidden/1.30.9/` |
+| [`webhook-504-timeout`](cases/webhook-504-timeout.md) | **Measured 2026-12-27** — run #4, both arms success | `HTTP/1.1 504 Gateway Time-out`, 167 B; gateway error log `upstream timed out (110: Connection timed out) while reading response header from upstream` (control nginx upstream → 200, 37 B JSON) | `results/webhook-504-timeout/1.30.9/` |
 
 The control case passed on 3.5.4 (exit code 0, `customerId: null`), which is what makes the "missing deep path does not throw" claim in the site article a measured fact on the same version as the failing cases rather than an assumption.
 

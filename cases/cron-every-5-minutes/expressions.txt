@@ -1,0 +1,4 @@
+star-slash-5|*/5 * * * *
+zero-slash-5|0/5 * * * *
+zero-59-slash-5|0-59/5 * * * *
+five-slash-5|5/5 * * * *

@@ -1,0 +1,331 @@
+name: Evidence — cron every 5 minutes (cronie vs BusyBox, hour boundary)
+
+# 公开取证：分钟字段的三种「每 5 分钟」写法（*/5、0/5、0-59/5）在两种 cron 守护
+# 进程上的实际行为。与 webhook 系列同一套纪律：固定 tag、拒绝 latest、记录 digest
+# 与版本原文，证据同时进 artifact（90 天）与 results/（committed，永久）。
+#
+# 臂：
+#   1) cronie（almalinux:9.5，cronie 1.5.7）：crontab -T / crontab 安装 / cronnext
+#   2) BusyBox（alpine:3.20.3，BusyBox 1.36.1）：crond -c /tmp/spool
+#   3) 实跑臂（两守护进程同时）：在本地整点边界（:55 → :00）前后抓真实触发行。
+#      POSIX TZ 偏移 0..55 分钟里选一个，使边界落在 315–660 秒后——既能在 CI 预算
+#      内跑完，又能同时看到 :55 与 :00。
+#
+# 触发器：push 改到 cases/cron-every-5-minutes/ 下的文件即可。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'cases/cron-every-5-minutes/**'
+      - 'cases/cron-every-5-minutes.md'
+      - '.github/workflows/evidence-cron-every-5-minutes.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      CASE_NAME: 'cron-every-5-minutes'
+      ALMA_TAG: '9.5'
+      ALPINE_TAG: '3.20.3'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 打印并校验环境
+        run: |
+          set -euo pipefail
+          docker --version
+          uname -a
+          mkdir -p out/parse out/cronnext out/live out/commands
+          cp cases/cron-every-5-minutes/expressions.txt out/expressions.txt
+          cp cases/cron-every-5-minutes/sogoh-fire.sh out/sogoh-fire.sh
+
+      - name: 拒绝 latest，拉取固定 tag 并记录 digest
+        run: |
+          set -euo pipefail
+          for NAME in ALMA_TAG ALPINE_TAG; do
+            TAG="${!NAME}"
+            if [ "$TAG" = "latest" ]; then
+              echo "::error::$NAME 必须是固定版本号；latest 不可复现，拒绝执行。"
+              exit 1
+            fi
+            if ! printf '%s' "$TAG" | grep -Eq '^[0-9]+\.[0-9]+(\.[0-9]+)?$'; then
+              echo "::error::$NAME 格式不合法：$TAG"
+              exit 1
+            fi
+          done
+          docker pull "almalinux:${ALMA_TAG}"
+          docker image inspect --format '{{index .RepoDigests 0}}' "almalinux:${ALMA_TAG}" | tee out/cronie-image-digest.txt
+          docker image inspect --format '{{.Id}}' "almalinux:${ALMA_TAG}" | tee out/cronie-image-id.txt
+          docker pull "alpine:${ALPINE_TAG}"
+          docker image inspect --format '{{index .RepoDigests 0}}' "alpine:${ALPINE_TAG}" | tee out/busybox-image-digest.txt
+          docker image inspect --format '{{.Id}}' "alpine:${ALPINE_TAG}" | tee out/busybox-image-id.txt
+
+      - name: 起容器，安装 cronie，记录版本原文
+        run: |
+          set -euo pipefail
+          CRONIE_IMG="almalinux@$(sed 's/^.*@//' out/cronie-image-digest.txt)"
+          BB_IMG="alpine@$(sed 's/^.*@//' out/busybox-image-digest.txt)"
+          docker run -d --name cronie-lab "$CRONIE_IMG" sleep 3600 | tee out/cronie-container-id.txt
+          docker run -d --name busybox-lab "$BB_IMG" sleep 3600 | tee out/busybox-container-id.txt
+
+          docker exec cronie-lab bash -c 'cat /etc/os-release' > out/cronie-os-release.txt
+          if ! docker exec cronie-lab bash -c 'dnf -qy install cronie' > out/cronie-dnf.log 2>&1; then
+            tail -50 out/cronie-dnf.log
+            echo "::error::cronie 安装失败"
+            exit 1
+          fi
+          docker exec cronie-lab bash -c 'rpm -q cronie; crond -V; crontab -V' > out/cronie-version.txt 2>&1 || true
+          docker exec cronie-lab bash -c 'command -v cronnext; cronnext -V' > out/cronnext-version.txt 2>&1 || true
+
+          docker exec busybox-lab sh -c 'cat /etc/os-release; busybox | head -1' > out/busybox-version.txt 2>&1
+          docker exec busybox-lab sh -c 'crond --help; crontab --help' >> out/busybox-version.txt 2>&1 || true
+
+          for C in cronie-lab busybox-lab; do
+            docker cp cases/cron-every-5-minutes/sogoh-fire.sh "$C:/usr/local/bin/sogoh-fire.sh"
+            docker exec "$C" chmod 755 /usr/local/bin/sogoh-fire.sh
+          done
+
+      - name: 解析臂（cronie：crontab -T 与真实安装）
+        run: |
+          set +e
+          while IFS='|' read -r NAME EXPR; do
+            [ -z "${NAME:-}" ] && continue
+            printf '%s /usr/local/bin/sogoh-fire.sh %s\n' "$EXPR" "$NAME" > "/tmp/parse-${NAME}.cron"
+            cp "/tmp/parse-${NAME}.cron" "out/parse/${NAME}.cron"
+            docker cp "/tmp/parse-${NAME}.cron" "cronie-lab:/tmp/parse-${NAME}.cron"
+
+            docker exec cronie-lab crontab -T "/tmp/parse-${NAME}.cron" > "out/parse/${NAME}-T.out" 2>&1
+            echo "exit=$?" >> "out/parse/${NAME}-T.out"
+
+            docker exec cronie-lab sh -c "crontab -r >/dev/null 2>&1; crontab /tmp/parse-${NAME}.cron" > "out/parse/${NAME}-install.out" 2>&1
+            echo "exit=$?" >> "out/parse/${NAME}-install.out"
+
+            docker exec cronie-lab sh -c "crontab -l" > "out/parse/${NAME}-installed.txt" 2>&1
+            echo "exit=$?" >> "out/parse/${NAME}-installed.txt"
+          done < cases/cron-every-5-minutes/expressions.txt
+          set -e
+
+      - name: 枚举臂（cronie：cronnext 跨整点 23:45Z → 00:10Z）
+        run: |
+          set +e
+          START=$(date -u -d '2026-12-28 23:45:00' +%s)
+          END=$(date -u -d '2026-12-29 00:10:00' +%s)
+          docker exec -e TZ=UTC cronie-lab cronnext -h > out/cronnext/help.txt 2>&1
+          echo "exit=$?" >> out/cronnext/help.txt
+          while IFS='|' read -r NAME EXPR; do
+            [ -z "${NAME:-}" ] && continue
+            docker exec -e TZ=UTC cronie-lab cronnext -s -t "$START" -q "$END" -f "/tmp/parse-${NAME}.cron" > "out/cronnext/${NAME}-interval.out" 2>&1
+            echo "exit=$?" >> "out/cronnext/${NAME}-interval.out"
+            docker exec -e TZ=UTC cronie-lab cronnext -s -t "$START" "/tmp/parse-${NAME}.cron" > "out/cronnext/${NAME}-next.out" 2>&1
+            echo "exit=$?" >> "out/cronnext/${NAME}-next.out"
+          done < cases/cron-every-5-minutes/expressions.txt
+          set -e
+
+      - name: 实跑臂（cronie + BusyBox，跨本地整点边界）
+        run: |
+          set -euo pipefail
+          now=$(date -u +%s)
+          base=$(( now - (now % 60) ))
+          um=$(( (now / 60) % 60 ))
+          best_off=""
+          best_wait=""
+          best_boundary=""
+          for off in 0 5 10 15 20 25 30 35 40 45 50 55; do
+            lm=$(( (um + off) % 60 ))
+            if [ "$lm" -eq 0 ]; then
+              boundary=$(( base + 3600 ))
+            else
+              boundary=$(( base + (60 - lm) * 60 ))
+            fi
+            wait=$(( boundary - now ))
+            if [ "$wait" -ge 315 ] && [ "$wait" -le 660 ]; then
+              if [ -z "$best_wait" ] || [ "$wait" -lt "$best_wait" ]; then
+                best_off="$off"
+                best_wait="$wait"
+                best_boundary="$boundary"
+              fi
+            fi
+          done
+          if [ -z "$best_off" ]; then
+            echo "::error::没有落在 315–660 秒窗口内的 TZ 偏移"
+            exit 1
+          fi
+          if [ "$best_off" -eq 0 ]; then
+            TZ_STR="UTC"
+          else
+            TZ_STR="LAB-0:$(printf '%02d' "$best_off")"
+          fi
+          {
+            echo "utc_now=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "utc_minute=$um"
+            echo "offset_minutes=$best_off"
+            echo "tz=$TZ_STR"
+            echo "boundary_epoch=$best_boundary"
+            echo "boundary_utc=$(date -u -d "@$best_boundary" +%Y-%m-%dT%H:%M:%SZ)"
+            echo "wait_seconds=$best_wait"
+          } > out/live/timing.txt
+          cat out/live/timing.txt
+
+          # cronie 实跑 crontab：只放安装成功的表达式（失败行会拖垮整份文件）
+          {
+            echo 'SHELL=/bin/bash'
+            echo 'PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin'
+            while IFS='|' read -r NAME EXPR; do
+              [ -z "${NAME:-}" ] && continue
+              if grep -q '^exit=0$' "out/parse/${NAME}-install.out"; then
+                printf '%s /usr/local/bin/sogoh-fire.sh %s\n' "$EXPR" "$NAME"
+              fi
+            done < cases/cron-every-5-minutes/expressions.txt
+          } > out/live/cronie-crontab.txt
+          docker cp out/live/cronie-crontab.txt cronie-lab:/tmp/live.cron
+          docker exec cronie-lab sh -c 'crontab -r >/dev/null 2>&1; crontab /tmp/live.cron && crontab -l' > out/live/cronie-crontab-installed.txt 2>&1
+
+          # BusyBox 实跑 crontab：四行全写，crond 按行解析并自己记录错误
+          mkdir -p out/live/busybox-spool
+          {
+            echo 'SHELL=/bin/sh'
+            echo 'PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin'
+            while IFS='|' read -r NAME EXPR; do
+              [ -z "${NAME:-}" ] && continue
+              printf '%s /usr/local/bin/sogoh-fire.sh %s\n' "$EXPR" "$NAME"
+            done < cases/cron-every-5-minutes/expressions.txt
+          } > out/live/busybox-spool/root
+          chmod 600 out/live/busybox-spool/root
+          docker exec busybox-lab mkdir -p /tmp/spool
+          docker cp out/live/busybox-spool/root busybox-lab:/tmp/spool/root
+          docker exec busybox-lab chmod 600 /tmp/spool/root
+
+          docker exec cronie-lab sh -c ': > /var/log/sogoh-fires.log'
+          docker exec busybox-lab sh -c ': > /var/log/sogoh-fires.log'
+
+          docker exec -d -e TZ="$TZ_STR" cronie-lab sh -c 'crond -n > /var/log/crond-cronie.log 2>&1'
+          docker exec -d -e TZ="$TZ_STR" busybox-lab sh -c 'crond -f -l 5 -L /var/log/crond-busybox.log -c /tmp/spool > /var/log/crond-busybox-stderr.log 2>&1'
+          echo "daemons_started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> out/live/timing.txt
+
+          target=$(( best_boundary + 15 ))
+          sleep_for=$(( target - $(date -u +%s) ))
+          if [ "$sleep_for" -gt 0 ]; then
+            sleep "$sleep_for"
+          fi
+          echo "daemons_stopped=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> out/live/timing.txt
+
+          docker stop cronie-lab busybox-lab > out/live/docker-stop.txt 2>&1 || true
+          docker cp cronie-lab:/var/log/sogoh-fires.log out/live/cronie-fires.log
+          docker cp cronie-lab:/var/log/crond-cronie.log out/live/cronie-crond.log
+          docker cp busybox-lab:/var/log/sogoh-fires.log out/live/busybox-fires.log
+          docker cp busybox-lab:/var/log/crond-busybox.log out/live/busybox-crond.log
+          docker cp busybox-lab:/var/log/crond-busybox-stderr.log out/live/busybox-crond-stderr.log
+
+      - name: 逐字验证三条可复制命令
+        run: |
+          set +e
+          i=1
+          while IFS='|' read -r NAME EXPR; do
+            [ -z "${NAME:-}" ] && continue
+            if [ "$NAME" = "five-slash-5" ]; then continue; fi
+            CMD="docker run --rm almalinux:${ALMA_TAG} bash -c 'dnf -qy install cronie >/dev/null && printf \"%s\\n\" \"${EXPR} echo ok\" > /tmp/c && crontab -T /tmp/c; echo \"exit=\$?\"'"
+            printf '%s\n' "$CMD" > "out/commands/0${i}-${NAME}.cmd.txt"
+            eval "$CMD" > "out/commands/0${i}-${NAME}.out.txt" 2>&1
+            i=$((i + 1))
+          done < cases/cron-every-5-minutes/expressions.txt
+          set -e
+
+      - name: 汇总读数与 sha256 清单
+        run: |
+          set -euo pipefail
+          {
+            echo "case=${CASE_NAME}"
+            echo "almalinux_tag=${ALMA_TAG}"
+            echo "alpine_tag=${ALPINE_TAG}"
+            echo "cronie=$(sed -n '1p' out/cronie-version.txt)"
+          } > out/readings.txt
+          for NAME in star-slash-5 zero-slash-5 zero-59-slash-5 five-slash-5; do
+            echo "--- ${NAME} ---"
+            echo "crontab_T: $(tr '\n' ' ' < "out/parse/${NAME}-T.out")"
+            echo "install:   $(tr '\n' ' ' < "out/parse/${NAME}-install.out")"
+            echo "cronnext:  $(sed -n '1,3p' "out/cronnext/${NAME}-interval.out" | tr '\n' ' ')"
+          done >> out/readings.txt
+          {
+            echo "--- cronie fires ---"
+            cat out/live/cronie-fires.log 2>/dev/null || true
+            echo "--- busybox fires ---"
+            cat out/live/busybox-fires.log 2>/dev/null || true
+          } >> out/readings.txt
+          ( cd out && find . -type f ! -name 'sha256.txt' | LC_ALL=C sort | xargs sha256sum > sha256.txt )
+          cat out/readings.txt
+          ls -la out
+
+      - name: 写 job summary
+        if: always()
+        run: |
+          set -euo pipefail
+          {
+            echo "## CI 取证：$CASE_NAME"
+            echo ""
+            echo "| 项 | 值 |"
+            echo "| --- | --- |"
+            echo "| almalinux:cronie 镜像 | \`almalinux:$ALMA_TAG\` |"
+            echo "| almalinux digest | \`$(cat out/cronie-image-digest.txt 2>/dev/null || echo 未取得)\` |"
+            echo "| cronie 版本 | \`$(sed -n '1p' out/cronie-version.txt 2>/dev/null || echo 未取得)\` |"
+            echo "| alpine 镜像 | \`alpine:$ALPINE_TAG\` |"
+            echo "| alpine digest | \`$(cat out/busybox-image-digest.txt 2>/dev/null || echo 未取得)\` |"
+            echo "| BusyBox 版本 | \`$(sed -n '2p' out/busybox-version.txt 2>/dev/null || echo 未取得)\` |"
+            echo "| 实跑 TZ / 偏移 | \`$(grep '^tz=' out/live/timing.txt 2>/dev/null || echo 未执行)\` |"
+            echo "| 边界 UTC | \`$(grep '^boundary_utc=' out/live/timing.txt 2>/dev/null || echo 未执行)\` |"
+            for NAME in star-slash-5 zero-slash-5 zero-59-slash-5 five-slash-5; do
+              echo "| \`$NAME\` crontab 安装 | \`$(tail -1 "out/parse/${NAME}-install.out" 2>/dev/null || echo 未执行)\` |"
+            done
+            echo ""
+            echo "### cronie fires"
+            echo '```'
+            cat out/live/cronie-fires.log 2>/dev/null || true
+            echo '```'
+            echo "### BusyBox fires"
+            echo '```'
+            cat out/live/busybox-fires.log 2>/dev/null || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 上传证据 artifact（运行便捷下载，仅 90 天）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-${{ env.CASE_NAME }}-almalinux-${{ env.ALMA_TAG }}
+          path: out/
+          if-no-files-found: warn
+
+      - name: 回写结果到 results/（永久留存）
+        if: always()
+        run: |
+          set -euo pipefail
+          VER="unknown"
+          if [ -f out/cronie-version.txt ]; then
+            VER=$(sed -n '1p' out/cronie-version.txt | sed -E 's/^cronie-([0-9.]+)-.*/\1/')
+          fi
+          DEST="results/${CASE_NAME}/cronie-${VER}"
+          mkdir -p "$DEST"
+          cp -r out/. "$DEST"/ 2>/dev/null || true
+          echo "$DEST"
+          echo "$DEST" > /tmp/dest.txt
+
+      - name: 提交结果
+        if: always()
+        run: |
+          set -euo pipefail
+          DEST=$(cat /tmp/dest.txt 2>/dev/null || echo "results/${CASE_NAME}/cronie-unknown")
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$DEST" || true
+          if git diff --cached --quiet; then
+            echo "无变化，跳过提交"
+          else
+            git commit -m "evidence: ${CASE_NAME} on cronie / BusyBox"
+            git push
+          fi
