@@ -1,0 +1,2 @@
+0-59/5 * * * * /usr/local/bin/sogoh-fire.sh zero-59-slash-5
+exit=0

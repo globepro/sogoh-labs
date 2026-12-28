@@ -1,0 +1,1 @@
+docker run --rm almalinux:9.5 bash -c 'dnf -qy install cronie >/dev/null && printf "%s\n" "0-59/5 * * * * echo ok" > /tmp/c && crontab -T /tmp/c; echo "exit=$?"'

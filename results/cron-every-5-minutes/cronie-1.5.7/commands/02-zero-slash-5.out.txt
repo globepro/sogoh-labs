@@ -1,0 +1,3 @@
+"/tmp/c":1: bad minute
+Invalid crontab file. Syntax issues were found.
+exit=1

@@ -1,0 +1,45 @@
+jobs:
+  - user: /tmp/parse-zero-59-slash-5.cron
+    cmd: "/usr/local/bin/sogoh-fire.sh zero-59-slash-5"
+    flags: 0x0E
+    flagnames: HR_STAR|DOM_STAR|DOW_STAR
+    delay: 0
+    next: 1798501500
+    nextstring: Mon Dec 28 23:45:00 2026
+  - user: /tmp/parse-zero-59-slash-5.cron
+    cmd: "/usr/local/bin/sogoh-fire.sh zero-59-slash-5"
+    flags: 0x0E
+    flagnames: HR_STAR|DOM_STAR|DOW_STAR
+    delay: 0
+    next: 1798501800
+    nextstring: Mon Dec 28 23:50:00 2026
+  - user: /tmp/parse-zero-59-slash-5.cron
+    cmd: "/usr/local/bin/sogoh-fire.sh zero-59-slash-5"
+    flags: 0x0E
+    flagnames: HR_STAR|DOM_STAR|DOW_STAR
+    delay: 0
+    next: 1798502100
+    nextstring: Mon Dec 28 23:55:00 2026
+  - user: /tmp/parse-zero-59-slash-5.cron
+    cmd: "/usr/local/bin/sogoh-fire.sh zero-59-slash-5"
+    flags: 0x0E
+    flagnames: HR_STAR|DOM_STAR|DOW_STAR
+    delay: 0
+    next: 1798502400
+    nextstring: Tue Dec 29 00:00:00 2026
+  - user: /tmp/parse-zero-59-slash-5.cron
+    cmd: "/usr/local/bin/sogoh-fire.sh zero-59-slash-5"
+    flags: 0x0E
+    flagnames: HR_STAR|DOM_STAR|DOW_STAR
+    delay: 0
+    next: 1798502700
+    nextstring: Tue Dec 29 00:05:00 2026
+  - user: /tmp/parse-zero-59-slash-5.cron
+    cmd: "/usr/local/bin/sogoh-fire.sh zero-59-slash-5"
+    flags: 0x0E
+    flagnames: HR_STAR|DOM_STAR|DOW_STAR
+    delay: 0
+    next: 1798503000
+    nextstring: Tue Dec 29 00:10:00 2026
+next: 1798501500
+exit=0

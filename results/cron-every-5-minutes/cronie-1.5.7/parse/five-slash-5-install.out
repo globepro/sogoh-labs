@@ -1,0 +1,3 @@
+"/tmp/parse-five-slash-5.cron":1: bad minute
+Invalid crontab file, can't install.
+exit=1

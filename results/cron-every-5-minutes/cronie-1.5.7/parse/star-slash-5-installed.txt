@@ -1,0 +1,2 @@
+*/5 * * * * /usr/local/bin/sogoh-fire.sh star-slash-5
+exit=0

@@ -1,0 +1,2 @@
+no crontab for root
+exit=1

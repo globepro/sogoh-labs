@@ -1,0 +1,4 @@
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+*/5 * * * * /usr/local/bin/sogoh-fire.sh star-slash-5
+0-59/5 * * * * /usr/local/bin/sogoh-fire.sh zero-59-slash-5

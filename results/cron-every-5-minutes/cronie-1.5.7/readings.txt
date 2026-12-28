@@ -1,0 +1,26 @@
+case=cron-every-5-minutes
+almalinux_tag=9.5
+alpine_tag=3.20.3
+cronie=cronie-1.5.7-16.el9.x86_64
+--- star-slash-5 ---
+crontab_T: No syntax issues were found in the crontab file. exit=0 
+install:   exit=0 
+cronnext:  jobs:   - user: /tmp/parse-star-slash-5.cron     cmd: "/usr/local/bin/sogoh-fire.sh star-slash-5" 
+--- zero-slash-5 ---
+crontab_T: "/tmp/parse-zero-slash-5.cron":1: bad minute Invalid crontab file. Syntax issues were found. exit=1 
+install:   "/tmp/parse-zero-slash-5.cron":1: bad minute Invalid crontab file, can't install. exit=1 
+cronnext:  jobs: exit=1 
+--- zero-59-slash-5 ---
+crontab_T: No syntax issues were found in the crontab file. exit=0 
+install:   exit=0 
+cronnext:  jobs:   - user: /tmp/parse-zero-59-slash-5.cron     cmd: "/usr/local/bin/sogoh-fire.sh zero-59-slash-5" 
+--- five-slash-5 ---
+crontab_T: "/tmp/parse-five-slash-5.cron":1: bad minute Invalid crontab file. Syntax issues were found. exit=1 
+install:   "/tmp/parse-five-slash-5.cron":1: bad minute Invalid crontab file, can't install. exit=1 
+cronnext:  jobs: exit=1 
+--- cronie fires ---
+zero-59-slash-5 utc=2026-12-28T12:40:01Z local=2026-12-28T12:40:01+0000
+star-slash-5 utc=2026-12-28T12:40:01Z local=2026-12-28T12:40:01+0000
+star-slash-5 utc=2026-12-28T12:45:01Z local=2026-12-28T12:45:01+0000
+zero-59-slash-5 utc=2026-12-28T12:45:01Z local=2026-12-28T12:45:01+0000
+--- busybox fires ---
